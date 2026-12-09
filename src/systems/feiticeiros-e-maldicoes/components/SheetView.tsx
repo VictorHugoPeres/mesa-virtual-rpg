@@ -205,7 +205,13 @@ export function SheetView({
           <TabInventory data={data} onChange={setData} />
         )}
         {activeTab === "invocations" && (
-          <TabInvocations data={data} onChange={setData} />
+          <TabInvocations
+            data={data}
+            onChange={setData}
+            characterName={name}
+            characterId={characterId}
+            campaignId={campaignId}
+          />
         )}
         {activeTab === "training" && (
           <TabTraining data={data} onChange={setData} />

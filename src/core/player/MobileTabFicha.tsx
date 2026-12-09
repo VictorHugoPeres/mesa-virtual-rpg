@@ -16,6 +16,7 @@ import { SyncEvent } from "@/core/sync/syncTypes";
 import { MobileResourceBar } from "./MobileResourceBar";
 import { MobileAttributesGrid } from "./MobileAttributesGrid";
 import { MobileSpellsSection } from "./MobileSpellsSection";
+import { MobileInvocationsSection } from "./MobileInvocationsSection";
 import { RestModal } from "@/systems/feiticeiros-e-maldicoes/components/RestModal";
 import { Heart, Activity, Sparkles, Swords, Moon, Zap } from "lucide-react";
 
@@ -239,6 +240,15 @@ export function MobileTabFicha({
 
       {/* 4. Feitiços & Técnicas (Gasto de PE Interativo) */}
       <MobileSpellsSection
+        sheet={sheet}
+        characterName={characterName}
+        characterId={characterId}
+        campaignId={campaignId}
+        onUpdateSheet={updateSheet}
+      />
+
+      {/* 4.5. Invocações, Shikigamis & Maldições */}
+      <MobileInvocationsSection
         sheet={sheet}
         characterName={characterName}
         characterId={characterId}

@@ -114,7 +114,11 @@ const InventoryItemSchema = z.object({
 const InvocationSchema = z.object({
   id: z.string(),
   name: z.string(),
+  invocationType: z.enum(["Shikigami", "Marionete", "Maldição Domada"]).default("Shikigami"),
   grade: z.string().default("4° Grau"),
+  peCost: z.number().default(2),
+  isActive: z.boolean().default(false),
+  isStoredCurse: z.boolean().default(false),
   hpCurrent: z.number().default(10),
   hpMax: z.number().default(10),
   ca: z.number().default(10),

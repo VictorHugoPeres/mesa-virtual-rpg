@@ -1,15 +1,23 @@
 "use client";
 
 import {
-  ATTRIBUTE_KEYS,
-  getModifier,
+  INVOCATION_TYPES,
+  INVOCATION_GRADES,
+  InvocationType,
+  parseInvocationActions,
 } from "@/systems/feiticeiros-e-maldicoes";
-import { Trash2, Shield, Heart, Footprints } from "lucide-react";
+import { useDice } from "@/core/dice/DiceContext";
+import { InvocationStatsGrid } from "./InvocationStatsGrid";
+import { Trash2, Zap, Sparkles, Dices, Swords, CheckCircle2 } from "lucide-react";
 
 export interface InvocationItem {
   id: string;
   name: string;
+  invocationType?: InvocationType;
   grade: string;
+  peCost?: number;
+  isActive?: boolean;
+  isStoredCurse?: boolean;
   hpCurrent: number;
   hpMax: number;
   ca: number;
@@ -21,157 +29,179 @@ export interface InvocationItem {
 interface InvocationCardProps {
   inv: InvocationItem;
   idx: number;
+  characterName?: string;
+  characterId?: string;
+  campaignId?: string;
   onUpdate: (idx: number, updater: (prev: InvocationItem) => InvocationItem) => void;
   onRemove: (idx: number) => void;
+  onToggleSummon: (idx: number) => void;
+  onSendToCombat?: (inv: InvocationItem) => void;
 }
 
-export function InvocationCard({ inv, idx, onUpdate, onRemove }: InvocationCardProps) {
+export function InvocationCard({
+  inv,
+  idx,
+  characterName,
+  characterId,
+  campaignId,
+  onUpdate,
+  onRemove,
+  onToggleSummon,
+  onSendToCombat,
+}: InvocationCardProps) {
+  const { openRoller } = useDice();
+  const parsedActions = parseInvocationActions(inv.actionsAndTraits);
+  const peCost = inv.peCost ?? 2;
+  const isActive = !!inv.isActive;
+
   return (
-    <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-4 shadow-sm">
-      {/* Header da invocação */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <input
-            type="text"
-            value={inv.name}
-            onChange={(e) => {
-              const val = e.target.value;
-              onUpdate(idx, (prev) => ({ ...prev, name: val }));
-            }}
-            className="w-full text-base font-bold bg-transparent border-b border-transparent focus:border-indigo-500 text-[var(--text-primary)]"
-          />
-          <input
-            type="text"
-            placeholder="Grau (ex: 3° Grau)"
-            value={inv.grade}
-            onChange={(e) => {
-              const val = e.target.value;
-              onUpdate(idx, (prev) => ({ ...prev, grade: val }));
-            }}
-            className="text-xs text-[var(--text-secondary)] bg-transparent w-32"
-          />
+    <div
+      className={`p-4 rounded-xl bg-[#14161A] border space-y-3.5 transition-all ${
+        isActive ? "border-emerald-500/40 shadow-sm shadow-emerald-950/20" : "border-[#23272F]"
+      }`}
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              type="text"
+              value={inv.name}
+              onChange={(e) => {
+                const val = e.target.value;
+                onUpdate(idx, (prev) => ({ ...prev, name: val }));
+              }}
+              className="flex-1 min-w-[140px] text-sm font-bold bg-transparent border-b border-transparent focus:border-zinc-500 text-zinc-100 focus:outline-none"
+            />
+            {isActive && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <CheckCircle2 className="w-3 h-3" /> Em Campo
+              </span>
+            )}
+            {inv.isStoredCurse && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                Estoque
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <select
+              value={inv.invocationType || "Shikigami"}
+              onChange={(e) => {
+                const val = e.target.value as InvocationType;
+                onUpdate(idx, (prev) => ({ ...prev, invocationType: val }));
+              }}
+              className="px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-300"
+            >
+              {INVOCATION_TYPES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+
+            <select
+              value={INVOCATION_GRADES.includes(inv.grade as any) ? inv.grade : "4° Grau"}
+              onChange={(e) => {
+                const val = e.target.value;
+                onUpdate(idx, (prev) => ({ ...prev, grade: val }));
+              }}
+              className="px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-300"
+            >
+              {INVOCATION_GRADES.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-sky-400 font-mono">
+              <Zap className="w-3 h-3" />
+              <input
+                type="number"
+                min={0}
+                value={peCost}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value) || 0;
+                  onUpdate(idx, (prev) => ({ ...prev, peCost: val }));
+                }}
+                className="w-7 text-center bg-transparent font-bold focus:outline-none"
+              />
+              <span className="text-[10px]">PE</span>
+            </div>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => onRemove(idx)}
-          className="p-1 rounded text-red-400 hover:text-red-300 hover:bg-red-950/30 transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-950/30 transition-colors cursor-pointer shrink-0"
           title="Remover invocação"
         >
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Status rápidos: PV, CA, Movimento */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-center">
-          <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-red-400 uppercase">
-            <Heart className="w-3 h-3" /> PV
-          </span>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <input
-              type="number"
-              value={inv.hpCurrent}
-              onChange={(e) => {
-                const val = parseInt(e.target.value) || 0;
-                onUpdate(idx, (prev) => ({ ...prev, hpCurrent: val }));
-              }}
-              className="w-10 text-center font-bold text-sm bg-transparent"
-            />
-            <span className="text-xs text-[var(--text-muted)]">/</span>
-            <input
-              type="number"
-              value={inv.hpMax}
-              onChange={(e) => {
-                const val = parseInt(e.target.value) || 0;
-                onUpdate(idx, (prev) => ({ ...prev, hpMax: val }));
-              }}
-              className="w-10 text-center text-xs text-[var(--text-muted)] bg-transparent"
-            />
-          </div>
-        </div>
+      {/* Botões de Controle em Campo & Combate */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onToggleSummon(idx)}
+          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+            isActive
+              ? "bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/40 text-emerald-300"
+              : "bg-rose-600 hover:bg-rose-500 text-white shadow-sm"
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          {isActive ? "Dissipar Invocação" : `Invocar (-${peCost} PE)`}
+        </button>
 
-        <div className="p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-center">
-          <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-amber-400 uppercase">
-            <Shield className="w-3 h-3" /> Defesa
-          </span>
-          <input
-            type="number"
-            value={inv.ca}
-            onChange={(e) => {
-              const val = parseInt(e.target.value) || 0;
-              onUpdate(idx, (prev) => ({ ...prev, ca: val }));
-            }}
-            className="w-full text-center font-bold text-sm bg-transparent mt-1"
-          />
-        </div>
-
-        <div className="p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-center">
-          <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-cyan-400 uppercase">
-            <Footprints className="w-3 h-3" /> Mov.
-          </span>
-          <div className="flex items-center justify-center gap-0.5 mt-1">
-            <input
-              type="number"
-              value={inv.movement}
-              onChange={(e) => {
-                const val = parseInt(e.target.value) || 0;
-                onUpdate(idx, (prev) => ({ ...prev, movement: val }));
-              }}
-              className="w-8 text-center font-bold text-sm bg-transparent"
-            />
-            <span className="text-[10px] text-[var(--text-muted)]">m</span>
-          </div>
-        </div>
+        {campaignId && onSendToCombat && (
+          <button
+            type="button"
+            onClick={() => onSendToCombat(inv)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0B0C0E] hover:bg-[#1A1D24] border border-[#23272F] hover:border-white/20 text-zinc-200 transition-all cursor-pointer"
+            title="Adicionar invocação como combatente no Rastreador de Combate ativo"
+          >
+            <Swords className="w-3.5 h-3.5 text-zinc-400" /> + Combate
+          </button>
+        )}
       </div>
 
-      {/* Atributos da Invocação */}
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-          Atributos
-        </p>
-        <div className="grid grid-cols-6 gap-1 text-center">
-          {ATTRIBUTE_KEYS.map((k) => {
-            const val = inv.attributes[k] ?? 10;
-            const mod = getModifier(val);
-            return (
-              <div
-                key={k}
-                className="p-1 rounded bg-[var(--bg-secondary)] border border-[var(--border-default)]"
-              >
-                <p className="text-[9px] font-bold text-[var(--text-muted)]">
-                  {k}
-                </p>
-                <input
-                  type="number"
-                  value={val}
-                  onChange={(e) => {
-                    const num = parseInt(e.target.value) || 0;
-                    onUpdate(idx, (prev) => ({
-                      ...prev,
-                      attributes: { ...prev.attributes, [k]: num },
-                    }));
-                  }}
-                  className="w-full text-center text-xs font-bold bg-transparent"
-                />
-                <p
-                  className={`text-[9px] font-semibold ${
-                    mod >= 0 ? "text-green-400" : "text-red-400"
-                  }`}
-                >
-                  {mod >= 0 ? `+${mod}` : mod}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* Status & Atributos */}
+      <InvocationStatsGrid inv={inv} idx={idx} onUpdate={onUpdate} />
 
-      {/* Ações e Características */}
+      {/* Ações Clicáveis */}
+      {parsedActions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {parsedActions.map((act, aIdx) => (
+            <button
+              key={aIdx}
+              type="button"
+              onClick={() =>
+                openRoller({
+                  label: `${inv.name}: ${act.name}`,
+                  modifier: act.attackBonus ?? 0,
+                  defaultDice: act.attackBonus !== undefined ? "1d20" : act.damageFormula,
+                  linkedDamage: act.attackBonus !== undefined ? act.damageFormula : undefined,
+                  roller: characterName ? `${characterName} (${inv.name})` : inv.name,
+                  characterId,
+                  campaignId,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B0C0E] hover:bg-[#1A1D24] border border-[#23272F] hover:border-white/20 text-[11px] font-semibold text-zinc-200 transition-colors cursor-pointer"
+            >
+              <Dices className="w-3 h-3 text-sky-400" />
+              <span>{act.name}</span>
+              <span className="text-[10px] font-mono text-zinc-400">
+                {act.attackBonus !== undefined ? `${act.attackBonus >= 0 ? `+${act.attackBonus}` : act.attackBonus} | ` : ""}
+                {act.damageFormula}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Textarea de Ações & Características */}
       <div>
-        <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-          Ações & Características Especiais
-        </label>
         <textarea
           rows={3}
           placeholder="Ataques, habilidades passivas, regras de controle..."
@@ -180,7 +210,7 @@ export function InvocationCard({ inv, idx, onUpdate, onRemove }: InvocationCardP
             const val = e.target.value;
             onUpdate(idx, (prev) => ({ ...prev, actionsAndTraits: val }));
           }}
-          className="w-full text-xs p-2.5 rounded bg-[var(--bg-secondary)] border border-[var(--border-default)] text-[var(--text-secondary)] resize-none"
+          className="w-full text-xs p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-300 resize-y focus:outline-none focus:border-zinc-500"
         />
       </div>
     </div>
