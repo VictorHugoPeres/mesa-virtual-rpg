@@ -79,12 +79,15 @@ export function RestModal({
           campaignId,
           roller: characterName,
           characterId,
+          mode: "DIGITAL",
           label: `Descanso Curto (${count}${die})`,
-          dice: `${count}${die}`,
+          formula: `${count}${die}${conMod * count !== 0 ? `${conMod * count > 0 ? "+" : ""}${conMod * count}` : ""}`,
+          rawRoll: JSON.stringify(rolls),
           modifier: conMod * count,
           total: totalHealed,
-          individualRolls: rolls,
-          isManual: false,
+          isCritical: false,
+          isFumble: false,
+          showOnTv: true,
         }),
       }).catch((err) => console.warn("Erro ao enviar log de descanso:", err));
     }

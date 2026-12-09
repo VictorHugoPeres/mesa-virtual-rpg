@@ -2,11 +2,25 @@
 // Avaliador e parser de dados (Core Dice Parser)
 // ────────────────────────────────────────────
 
+export interface DiceTerm {
+  count: number;
+  sides: number;
+}
+
+/** Expressão de dados com múltiplos grupos (ex: "1d12+1d6+3" → [1d12, 1d6] + 3). */
+export interface ParsedFormula {
+  dice: DiceTerm[];
+  flat: number;
+}
+
+/** Compatibilidade: primeiro grupo de dados + modificador fixo. */
 export interface ParsedDice {
   count: number;
   sides: number;
   modifier: number;
 }
+
+export type RollMode = "normal" | "advantage" | "disadvantage";
 
 export interface RollResult {
   formula: string;
@@ -15,142 +29,188 @@ export interface RollResult {
   total: number;
   isCritical: boolean;
   isFumble: boolean;
-  mode: "normal" | "advantage" | "disadvantage";
+  mode: RollMode;
   keptIndex?: number;
+  /** Rolagem de dano com dados dobrados por acerto crítico */
+  doubledForCritical?: boolean;
+}
+
+export interface RollOptions {
+  mode?: RollMode;
+  /** Menor face natural do d20 que conta como crítico (padrão 20). */
+  critMin?: number;
+  /** Rola todos os dados duas vezes (dano de acerto crítico). Modificadores somam uma vez. */
+  doubleDice?: boolean;
 }
 
 /**
- * Faz o parse de expressões de dados como "1d20+5", "2d8-2", "d20", "1d10".
- * Também extrai com segurança dados seguidos de tipos de dano (ex: "1d8 cortante", "2d6+4 fogo", "1d10 perfurante").
+ * Faz o parse de expressões como "1d20+5", "2d8-2", "d20", "1d12 + 1d6 + 3",
+ * ignorando texto extra (ex: "1d8 cortante", "2d6+4 fogo").
+ * Retorna null se não houver nenhum dado nem número.
  */
-export function parseDiceExpression(expr: string): ParsedDice | null {
+export function parseFormula(expr: string): ParsedFormula | null {
   if (!expr || typeof expr !== "string") return null;
 
-  // 1. Procura padrão NdX (+/- M) ignorando texto extra após a expressão
-  const diceRegex = /(\d*)d(\d+)(?:\s*([+-]\s*\d+))?/i;
-  const match = expr.match(diceRegex);
+  // Considera apenas a parte numérica inicial (para ignorar "cortante", "(Vantagem)" etc.)
+  const head = expr.match(/^[\sd\d+\-]+/i)?.[0] ?? "";
+  const source = /\d/.test(head) ? head : expr;
 
-  if (match) {
-    const count = match[1] === "" ? 1 : parseInt(match[1], 10);
-    const sides = parseInt(match[2], 10);
-    const modifier = match[3] ? parseInt(match[3].replace(/\s+/g, ""), 10) : 0;
+  const dice: DiceTerm[] = [];
+  let flat = 0;
+  let found = false;
+  const termRegex = /([+-]?)\s*(\d*)\s*(d)?\s*(\d+)/gi;
+  let m: RegExpExecArray | null;
 
-    if (count > 0 && sides > 0) {
-      return { count, sides, modifier };
+  while ((m = termRegex.exec(source)) !== null) {
+    const sign = m[1] === "-" ? -1 : 1;
+    if (m[3]) {
+      const count = m[2] === "" ? 1 : parseInt(m[2], 10);
+      const sides = parseInt(m[4], 10);
+      if (count > 0 && sides > 0) {
+        dice.push({ count, sides });
+        found = true;
+      }
+    } else {
+      flat += sign * parseInt(`${m[2]}${m[4]}`, 10);
+      found = true;
     }
   }
 
-  // 2. Tenta extrair número fixo (ex: "+5", "3")
-  const staticMatch = expr.trim().match(/^([+-]?\d+)$/);
-  if (staticMatch) {
-    return { count: 0, sides: 0, modifier: parseInt(staticMatch[1], 10) };
-  }
+  return found ? { dice, flat } : null;
+}
 
-  return null;
+/** Compatibilidade com o formato antigo (primeiro grupo + modificador). */
+export function parseDiceExpression(expr: string): ParsedDice | null {
+  const parsed = parseFormula(expr);
+  if (!parsed) return null;
+  const first = parsed.dice[0];
+  return { count: first?.count ?? 0, sides: first?.sides ?? 0, modifier: parsed.flat };
+}
+
+export function formatFormula(parsed: ParsedFormula): string {
+  const dicePart = parsed.dice.map((d) => `${d.count}d${d.sides}`).join("+");
+  if (!dicePart) return `${parsed.flat}`;
+  if (parsed.flat === 0) return dicePart;
+  return `${dicePart}${parsed.flat > 0 ? `+${parsed.flat}` : parsed.flat}`;
 }
 
 /**
- * Extrai apenas a fórmula limpa de dados de um texto (ex: "1d8 cortante" -> "1d8", "2d6+4 fogo" -> "2d6+4").
+ * Extrai apenas a fórmula limpa de dados de um texto
+ * (ex: "1d8 cortante" → "1d8", "1d12 + 1d6 + 2 fogo" → "1d12+1d6+2").
  */
 export function extractDiceFormula(raw: string): string {
   if (!raw) return "1d20";
-  const parsed = parseDiceExpression(raw);
+  const parsed = parseFormula(raw);
   if (!parsed) return raw;
-  if (parsed.count === 0 && parsed.sides === 0) return `${parsed.modifier >= 0 ? `+${parsed.modifier}` : parsed.modifier}`;
-  const modStr = parsed.modifier > 0 ? `+${parsed.modifier}` : parsed.modifier < 0 ? `${parsed.modifier}` : "";
-  return `${parsed.count}d${parsed.sides}${modStr}`;
+  if (parsed.dice.length === 0) return parsed.flat >= 0 ? `+${parsed.flat}` : `${parsed.flat}`;
+  return formatFormula(parsed);
+}
+
+/** Soma uma constante à fórmula (ex: "1d8" + 3 → "1d8+3"). */
+export function addFlatToFormula(raw: string, bonus: number): string {
+  const parsed = parseFormula(raw);
+  if (!parsed) return raw;
+  return formatFormula({ ...parsed, flat: parsed.flat + bonus });
+}
+
+/** Verdadeiro se a fórmula é exatamente um d20 (com ou sem modificador). */
+export function isSingleD20(raw: string): boolean {
+  const parsed = parseFormula(raw);
+  return Boolean(parsed && parsed.dice.length === 1 && parsed.dice[0].count === 1 && parsed.dice[0].sides === 20);
 }
 
 /**
- * Rola um dado simples de 1 a N.
+ * Lê a margem de crítico de uma arma ("20", "19", "18-20", "19/20") e devolve a menor face.
  */
+export function parseCritMin(critical?: string | number | null): number {
+  if (critical === undefined || critical === null || critical === "") return 20;
+  const nums = String(critical).match(/\d+/g)?.map((n) => parseInt(n, 10)).filter((n) => n >= 2 && n <= 20);
+  if (!nums || nums.length === 0) return 20;
+  return Math.min(...nums);
+}
+
+/** Rola um dado simples de 1 a N. */
 export function rollDie(sides: number): number {
   return Math.floor(Math.random() * sides) + 1;
 }
 
 /**
- * Executa uma rolagem digital com suporte a normal, vantagem e desvantagem.
+ * Executa uma rolagem digital com suporte a vantagem/desvantagem (d20),
+ * margem de crítico e dados dobrados para dano crítico.
  */
 export function rollDigitalDice(
   formula: string,
-  mode: "normal" | "advantage" | "disadvantage" = "normal"
+  modeOrOptions: RollMode | RollOptions = "normal"
 ): RollResult {
-  const parsed = parseDiceExpression(formula);
+  const opts: RollOptions = typeof modeOrOptions === "string" ? { mode: modeOrOptions } : modeOrOptions;
+  const mode = opts.mode ?? "normal";
+  const critMin = opts.critMin ?? 20;
+  const parsed = parseFormula(formula);
 
   if (!parsed) {
-    // Se não conseguir parsear, tenta tratar como número puro + modificador
     const fallbackRoll = rollDie(20);
     return {
       formula,
       rolls: [fallbackRoll],
       modifier: 0,
       total: fallbackRoll,
-      isCritical: fallbackRoll === 20,
+      isCritical: fallbackRoll >= critMin,
       isFumble: fallbackRoll === 1,
-      mode,
+      mode: "normal",
     };
   }
 
   // Valor fixo sem dados
-  if (parsed.count === 0 && parsed.sides === 0) {
+  if (parsed.dice.length === 0) {
     return {
       formula,
-      rolls: [parsed.modifier],
-      modifier: parsed.modifier,
-      total: parsed.modifier,
+      rolls: [parsed.flat],
+      modifier: parsed.flat,
+      total: parsed.flat,
       isCritical: false,
       isFumble: false,
       mode: "normal",
     };
   }
 
-  // Tratamento especial para d20 com vantagem / desvantagem
-  if (parsed.sides === 20 && parsed.count === 1 && mode !== "normal") {
+  const singleD20 = parsed.dice.length === 1 && parsed.dice[0].count === 1 && parsed.dice[0].sides === 20;
+
+  // d20 com vantagem / desvantagem
+  if (singleD20 && mode !== "normal") {
     const roll1 = rollDie(20);
     const roll2 = rollDie(20);
-    const kept =
-      mode === "advantage"
-        ? Math.max(roll1, roll2)
-        : Math.min(roll1, roll2);
-
-    const keptIndex = kept === roll1 ? 0 : 1;
-    const isCritical = kept === 20;
-    const isFumble = kept === 1;
-    const total = kept + parsed.modifier;
-
+    const kept = mode === "advantage" ? Math.max(roll1, roll2) : Math.min(roll1, roll2);
     return {
       formula: `${formula} (${mode === "advantage" ? "Vantagem" : "Desvantagem"})`,
       rolls: [roll1, roll2],
-      modifier: parsed.modifier,
-      total,
-      isCritical,
-      isFumble,
+      modifier: parsed.flat,
+      total: kept + parsed.flat,
+      isCritical: kept >= critMin,
+      isFumble: kept === 1,
       mode,
-      keptIndex,
+      keptIndex: kept === roll1 ? 0 : 1,
     };
   }
 
-  // Rolagem normal de N dados
+  const multiplier = opts.doubleDice ? 2 : 1;
   const rolls: number[] = [];
-  for (let i = 0; i < parsed.count; i++) {
-    rolls.push(rollDie(parsed.sides));
+  for (const term of parsed.dice) {
+    for (let i = 0; i < term.count * multiplier; i++) {
+      rolls.push(rollDie(term.sides));
+    }
   }
 
-  const sumRolls = rolls.reduce((acc, r) => acc + r, 0);
-  const total = sumRolls + parsed.modifier;
-
-  // Crítico / Falha apenas para d20 simples
-  const isCritical = parsed.sides === 20 && parsed.count === 1 && rolls[0] === 20;
-  const isFumble = parsed.sides === 20 && parsed.count === 1 && rolls[0] === 1;
+  const total = rolls.reduce((acc, r) => acc + r, 0) + parsed.flat;
 
   return {
-    formula,
+    formula: opts.doubleDice ? `${formula} (Crítico: dados dobrados)` : formula,
     rolls,
-    modifier: parsed.modifier,
+    modifier: parsed.flat,
     total,
-    isCritical,
-    isFumble,
+    isCritical: singleD20 && rolls[0] >= critMin,
+    isFumble: singleD20 && rolls[0] === 1,
     mode: "normal",
+    doubledForCritical: opts.doubleDice || undefined,
   };
 }
 
@@ -160,10 +220,11 @@ export function rollDigitalDice(
 export function calculatePhysicalRoll(
   physicalValue: number,
   modifier: number,
-  isD20: boolean = true
+  isD20: boolean = true,
+  critMin: number = 20
 ) {
   const total = physicalValue + modifier;
-  const isCritical = isD20 && physicalValue === 20;
+  const isCritical = isD20 && physicalValue >= critMin;
   const isFumble = isD20 && physicalValue === 1;
 
   return {

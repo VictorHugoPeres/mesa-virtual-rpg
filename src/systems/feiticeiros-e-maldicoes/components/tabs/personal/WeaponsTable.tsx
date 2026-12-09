@@ -27,7 +27,7 @@ export function WeaponsTable({
   const prof = getProficiencyBonus(data.level);
   const halfLevel = Math.floor(data.level / 2);
 
-  function handleRollAttack(name: string, bonus: number, damage?: string) {
+  function handleRollAttack(name: string, bonus: number, damage?: string, critical?: string) {
     openRoller({
       label: `Ataque: ${name}`,
       modifier: bonus,
@@ -36,6 +36,8 @@ export function WeaponsTable({
       characterId,
       campaignId,
       linkedDamage: damage?.trim() || undefined,
+      kind: "attack",
+      critical,
     });
   }
 
@@ -47,6 +49,7 @@ export function WeaponsTable({
       roller: characterName || "Personagem",
       characterId,
       campaignId,
+      kind: "damage",
     });
   }
 
@@ -203,7 +206,7 @@ export function WeaponsTable({
                     <div className="flex gap-1 justify-center">
                       <button
                         type="button"
-                        onClick={() => handleRollAttack(w.name, w.attackBonus, w.damage)}
+                        onClick={() => handleRollAttack(w.name, w.attackBonus, w.damage, w.critical)}
                         className="px-2 py-1 text-[11px] rounded bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer"
                         title="Rolar Jogada de Ataque (1d20 + acerto)"
                       >

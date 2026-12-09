@@ -48,7 +48,7 @@ export function ThreatCard({
     return null;
   }
 
-  function handleAttackRoll(name: string, bonus: number, damageFormula?: string) {
+  function handleAttackRoll(name: string, bonus: number, damageFormula?: string, critical?: string) {
     openRoller({
       label: `${threat.name} — ${name}`,
       modifier: bonus,
@@ -57,6 +57,8 @@ export function ThreatCard({
       roller: threat.name,
       characterId: threat.id,
       campaignId,
+      kind: "attack",
+      critical,
     });
   }
 
@@ -68,6 +70,7 @@ export function ThreatCard({
       roller: threat.name,
       characterId: threat.id,
       campaignId,
+      kind: "damage",
     });
   }
 
@@ -204,7 +207,7 @@ export function ThreatCard({
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleAttackRoll(w.name, w.attackBonus, w.damage)}
+                    onClick={() => handleAttackRoll(w.name, w.attackBonus, w.damage, w.critical)}
                     className="px-2 py-0.5 rounded-md bg-[#14161A] hover:bg-zinc-800 border border-[#23272F] text-sky-400 font-mono font-bold text-[11px] cursor-pointer"
                     title="Rolar Ataque (d20)"
                   >

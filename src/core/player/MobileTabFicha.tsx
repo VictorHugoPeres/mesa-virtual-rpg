@@ -220,6 +220,8 @@ export function MobileTabFicha({
                       characterId,
                       campaignId,
                       linkedDamage: wpn.damage?.trim() || undefined,
+                      kind: "attack",
+                      critical: wpn.critical,
                     })}
                     className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer transition-colors"
                   >
@@ -227,7 +229,7 @@ export function MobileTabFicha({
                   </button>
                   <button
                     type="button"
-                    onClick={() => openRoller({ label: `Dano: ${wpn.name}`, modifier: 0, defaultDice: wpn.damage || "1d6", roller: characterName, characterId, campaignId })}
+                    onClick={() => openRoller({ label: `Dano: ${wpn.name}`, modifier: 0, defaultDice: wpn.damage || "1d6", roller: characterName, characterId, campaignId, kind: "damage" })}
                     className="px-2.5 py-1.5 rounded-lg bg-[#1A1D24] hover:bg-[#23272F] border border-[#23272F] text-rose-300 font-bold text-[11px] cursor-pointer transition-colors"
                   >
                     Dano
