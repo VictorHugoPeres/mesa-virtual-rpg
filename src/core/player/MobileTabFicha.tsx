@@ -17,6 +17,7 @@ import { MobileResourceBar } from "./MobileResourceBar";
 import { MobileAttributesGrid } from "./MobileAttributesGrid";
 import { MobileSpellsSection } from "./MobileSpellsSection";
 import { MobileInvocationsSection } from "./MobileInvocationsSection";
+import { MobileConsumablesSection } from "./MobileConsumablesSection";
 import { RestModal } from "@/systems/feiticeiros-e-maldicoes/components/RestModal";
 import { Heart, Activity, Sparkles, Swords, Moon, Zap } from "lucide-react";
 
@@ -253,6 +254,12 @@ export function MobileTabFicha({
         characterName={characterName}
         characterId={characterId}
         campaignId={campaignId}
+        onUpdateSheet={updateSheet}
+      />
+
+      {/* 4.6. Consumíveis Rápidos */}
+      <MobileConsumablesSection
+        sheet={sheet}
         onUpdateSheet={updateSheet}
       />
 

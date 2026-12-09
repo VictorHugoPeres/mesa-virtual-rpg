@@ -7,3 +7,4 @@ export * from "./techniques";
 export * from "./martialTechniques";
 export * from "./newShadowStyle";
 export * from "./invocations";
+export * from "./items";
