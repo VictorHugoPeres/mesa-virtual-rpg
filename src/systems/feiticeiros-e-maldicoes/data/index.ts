@@ -8,3 +8,4 @@ export * from "./martialTechniques";
 export * from "./newShadowStyle";
 export * from "./invocations";
 export * from "./items";
+export * from "./bestiary";

@@ -1,20 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Skull, X, Loader2 } from "lucide-react";
 import { Portal } from "@/core/ui";
 import { createDefaultCharacter } from "../../defaultCharacter";
 import { AttributeKey } from "../../constants";
+import { FMCharacterData } from "../../schemas";
 import { getModifier } from "../../formulas";
+import { GeneratedEnemyStats } from "../../data/bestiary";
 import { ThreatAttributesForm } from "./ThreatAttributesForm";
 import { ThreatAttacksForm, AttackItem } from "./ThreatAttacksForm";
+import { EnemyGeneratorPanel } from "./EnemyGeneratorPanel";
 
 interface ThreatFormModalProps {
   campaignId: string;
   onSuccess: () => void;
+  editingThreat?: { id: string; name: string; data: FMCharacterData } | null;
+  onCloseEdit?: () => void;
 }
 
-export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps) {
+export function ThreatFormModal({
+  campaignId,
+  onSuccess,
+  editingThreat,
+  onCloseEdit,
+}: ThreatFormModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -22,6 +32,7 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
   const [name, setName] = useState("");
   const [grade, setGrade] = useState("4° Grau");
   const [maxHp, setMaxHp] = useState(25);
+  const [maxPe, setMaxPe] = useState(8);
   const [defense, setDefense] = useState(13);
   const [movement, setMovement] = useState(9);
   const [attributes, setAttributes] = useState<Record<AttributeKey, number>>({
@@ -38,25 +49,73 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
   ]);
   const [traits, setTraits] = useState("");
 
-  function handleAttrChange(key: AttributeKey, val: number) {
-    setAttributes((prev) => ({ ...prev, [key]: val }));
+  useEffect(() => {
+    if (editingThreat) {
+      const d = editingThreat.data;
+      setName(editingThreat.name);
+      setGrade(d.grade || "4° Grau");
+      setMaxHp(d.hp?.max ?? 25);
+      setMaxPe(d.energy?.max ?? 0);
+      setDefense(d.defense?.total ?? 10);
+      setMovement(d.movement ?? 9);
+      setAttributes({
+        FOR: d.attributes?.FOR ?? 10,
+        DEX: d.attributes?.DEX ?? 10,
+        CON: d.attributes?.CON ?? 10,
+        INT: d.attributes?.INT ?? 10,
+        SAB: d.attributes?.SAB ?? 10,
+        PRE: d.attributes?.PRE ?? 10,
+      });
+      setAttacks(
+        d.weapons && d.weapons.length > 0
+          ? d.weapons.map((w, i) => ({
+              id: `atk-${i}`,
+              name: w.name,
+              attackBonus: w.attackBonus,
+              damage: w.damage,
+            }))
+          : [{ id: "1", name: "Golpe Amaldiçoado", attackBonus: 4, damage: "1d8+2" }]
+      );
+      setTraits(d.features?.map((f) => f.description).filter(Boolean).join("\n\n") || "");
+      setIsOpen(true);
+    }
+  }, [editingThreat]);
+
+  function handleClose() {
+    setIsOpen(false);
+    if (onCloseEdit) onCloseEdit();
   }
 
-  function addAttack() {
-    setAttacks((prev) => [
-      ...prev,
-      { id: Date.now().toString(), name: "Novo Ataque", attackBonus: 3, damage: "1d6+1" },
+  function handleApplyGenerated(
+    stats: GeneratedEnemyStats,
+    originTraits: string,
+    isRestringido: boolean
+  ) {
+    setGrade(stats.grade);
+    setMaxHp(stats.hp);
+    setMaxPe(isRestringido ? 0 : stats.pe);
+    setDefense(stats.defense);
+    setMovement(stats.movement);
+    setAttributes(stats.suggestedAttributes);
+    setAttacks([
+      {
+        id: "gen-1",
+        name: isRestringido ? "Golpe Físico / Arma" : "Ataque Amaldiçoado",
+        attackBonus: stats.attackBonus,
+        damage: stats.suggestedDamageDice,
+      },
     ]);
+    setTraits(originTraits);
   }
 
-  function removeAttack(id: string) {
-    setAttacks((prev) => prev.filter((a) => a.id !== id));
-  }
-
-  function updateAttack(id: string, field: keyof AttackItem, value: string | number) {
-    setAttacks((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, [field]: value } : a))
-    );
+  function handleToggleDote(doteSummary: string) {
+    setTraits((prev) => {
+      if (prev.includes(doteSummary)) {
+        const lines = prev.split("\n").filter((line) => !line.includes(doteSummary));
+        return lines.join("\n").trim();
+      }
+      return prev.trim() ? `${prev.trim()}\n• ${doteSummary}` : `• ${doteSummary}`;
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -67,9 +126,21 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
     setError("");
 
     try {
-      const charData = createDefaultCharacter(name.trim(), "NPC", "Lutador", "Inato");
+      const charData = editingThreat
+        ? { ...editingThreat.data }
+        : createDefaultCharacter(name.trim(), "NPC", "Lutador", "Inato");
+
       charData.grade = grade;
-      charData.hp = { current: maxHp, max: maxHp, temp: 0 };
+      charData.hp = {
+        current: editingThreat ? Math.min(editingThreat.data.hp?.current ?? maxHp, maxHp) : maxHp,
+        max: maxHp,
+        temp: editingThreat?.data.hp?.temp ?? 0,
+      };
+      charData.energy = {
+        current: editingThreat ? Math.min(editingThreat.data.energy?.current ?? maxPe, maxPe) : maxPe,
+        max: maxPe,
+        temp: editingThreat?.data.energy?.temp ?? 0,
+      };
       charData.defense = {
         natural: defense,
         uniform: 0,
@@ -81,7 +152,6 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
       charData.movement = movement;
       charData.attributes = attributes;
       charData.initiative = getModifier(attributes.DEX);
-
       charData.weapons = attacks.map((a) => ({
         name: a.name,
         attackBonus: a.attackBonus,
@@ -90,37 +160,40 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
         damageType: "Amaldiçoado",
         range: "1.5m",
       }));
+      charData.features = traits.trim()
+        ? [
+            {
+              id: editingThreat?.data.features?.[0]?.id || Date.now().toString(),
+              name: "Habilidades da Maldição",
+              current: 0,
+              max: 0,
+              cost: "",
+              description: traits.trim(),
+            },
+          ]
+        : [];
 
-      if (traits.trim()) {
-        charData.features = [
-          {
-            id: Date.now().toString(),
-            name: "Habilidades da Maldição",
-            current: 0,
-            max: 0,
-            cost: "",
-            description: traits.trim(),
-          },
-        ];
-      }
+      const url = editingThreat
+        ? `/api/characters/${editingThreat.id}`
+        : `/api/campaigns/${campaignId}/characters`;
+      const method = editingThreat ? "PUT" : "POST";
+      const bodyPayload = editingThreat
+        ? { name: name.trim(), data: charData }
+        : { name: name.trim(), type: "THREAT", data: charData };
 
-      const res = await fetch(`/api/campaigns/${campaignId}/characters`, {
-        method: "POST",
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          type: "THREAT",
-          data: charData,
-        }),
+        body: JSON.stringify(bodyPayload),
       });
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Erro ao cadastrar ameaça");
+        throw new Error(data.error || "Erro ao salvar ameaça");
       }
 
-      setIsOpen(false);
-      setName("");
+      handleClose();
+      if (!editingThreat) setName("");
       onSuccess();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro desconhecido");
@@ -131,159 +204,128 @@ export function ThreatFormModal({ campaignId, onSuccess }: ThreatFormModalProps)
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 text-red-300 border border-red-500/30 hover:bg-red-600/30 transition-all cursor-pointer shadow-xs"
-      >
-        <Skull className="w-3.5 h-3.5 text-red-400" />
-        + Nova Ameaça
-      </button>
+      {!editingThreat && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-all cursor-pointer shadow-xs"
+        >
+          <Skull className="w-3.5 h-3.5" /> + Nova Ameaça
+        </button>
+      )}
 
       {isOpen && (
         <Portal>
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="w-full max-w-xl bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-default)]">
-              <h3 className="text-base font-semibold flex items-center gap-2 text-red-400">
-                <Skull className="w-4 h-4" />
-                Cadastrar Maldição / Ameaça (F&M)
-              </h3>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="text-[var(--text-muted)] hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
-              {error && (
-                <div className="p-3 text-xs rounded bg-red-950/60 border border-red-800 text-red-200">
-                  {error}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                    Nome da Ameaça
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Maldição Feto Híbrido..."
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                    Grau da Maldição
-                  </label>
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                  >
-                    <option value="4° Grau">4° Grau</option>
-                    <option value="3° Grau">3° Grau</option>
-                    <option value="2° Grau">2° Grau</option>
-                    <option value="1° Grau">1° Grau</option>
-                    <option value="Grau Especial">Grau Especial</option>
-                  </select>
-                </div>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80">
+            <div className="w-full max-w-2xl bg-[#14161A] border border-[#23272F] rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#23272F] bg-[#0B0C0E] shrink-0">
+                <h3 className="text-base font-semibold flex items-center gap-2 text-zinc-100">
+                  <Skull className="w-4 h-4 text-rose-400" />
+                  {editingThreat ? `Editar Ameaça: ${editingThreat.name}` : "Cadastrar Maldição / Ameaça (F&M v2.5)"}
+                </h3>
+                <button type="button" onClick={handleClose} className="text-zinc-400 hover:text-white transition-colors cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                    PV Máximo
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={maxHp}
-                    onChange={(e) => setMaxHp(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                    Defesa (CA)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={defense}
-                    onChange={(e) => setDefense(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                    Deslocamento (m)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={movement}
-                    onChange={(e) => setMovement(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                  />
-                </div>
-              </div>
+              <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+                {error && (
+                  <div className="p-3 text-xs rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200">
+                    {error}
+                  </div>
+                )}
 
-              {/* Atributos Modulares */}
-              <ThreatAttributesForm
-                attributes={attributes}
-                onChange={handleAttrChange}
-              />
-
-              {/* Ataques Clicáveis Modulares */}
-              <ThreatAttacksForm
-                attacks={attacks}
-                onAddAttack={addAttack}
-                onRemoveAttack={removeAttack}
-                onUpdateAttack={updateAttack}
-              />
-
-              <div>
-                <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-                  Características / Efeitos Amaldiçoados
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Ex: Regeneração Passiva, Domínio Incompleto..."
-                  value={traits}
-                  onChange={(e) => setTraits(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-red-500"
+                <EnemyGeneratorPanel
+                  currentTraits={traits}
+                  onApplyGenerated={handleApplyGenerated}
+                  onToggleDote={handleToggleDote}
                 />
-              </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-default)]">
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-xs rounded-lg border border-[var(--border-default)] hover:bg-[var(--bg-secondary)] text-[var(--text-secondary)] cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !name.trim()}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white cursor-pointer"
-                >
-                  {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {loading ? "Cadastrando..." : "Cadastrar Maldição"}
-                </button>
-              </div>
-            </form>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Nome da Ameaça</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Maldição Feto Híbrido..."
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100 focus:outline-none focus:border-rose-500"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Grau</label>
+                    <select
+                      value={grade}
+                      onChange={(e) => setGrade(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100"
+                    >
+                      <option value="4° Grau">4° Grau</option>
+                      <option value="3° Grau">3° Grau</option>
+                      <option value="2° Grau">2° Grau</option>
+                      <option value="1° Grau">1° Grau</option>
+                      <option value="Grau Especial">Grau Especial</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">PV Máx</label>
+                    <input type="number" min="1" value={maxHp} onChange={(e) => setMaxHp(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-rose-400 font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">PE Máx</label>
+                    <input type="number" min="0" value={maxPe} onChange={(e) => setMaxPe(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-sky-400 font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Defesa</label>
+                    <input type="number" min="1" value={defense} onChange={(e) => setDefense(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100 font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Desloc. (m)</label>
+                    <input type="number" step="0.5" min="1" value={movement} onChange={(e) => setMovement(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100 font-bold" />
+                  </div>
+                </div>
+
+                <ThreatAttributesForm attributes={attributes} onChange={(k, v) => setAttributes((p) => ({ ...p, [k]: v }))} />
+
+                <ThreatAttacksForm
+                  attacks={attacks}
+                  onAddAttack={() => setAttacks((p) => [...p, { id: Date.now().toString(), name: "Novo Ataque", attackBonus: 3, damage: "1d6+1" }])}
+                  onRemoveAttack={(id) => setAttacks((p) => p.filter((a) => a.id !== id))}
+                  onUpdateAttack={(id, field, val) => setAttacks((p) => p.map((a) => (a.id === id ? { ...a, [field]: val } : a)))}
+                />
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                    Características, Dotes & Efeitos Amaldiçoados
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="Ex: Regeneração Passiva, Domínio Incompleto..."
+                    value={traits}
+                    onChange={(e) => setTraits(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-xs text-zinc-200 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-3 border-t border-[#23272F]">
+                  <button type="button" onClick={handleClose} className="px-4 py-2 text-xs rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-300 cursor-pointer">
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading || !name.trim()}
+                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white cursor-pointer"
+                  >
+                    {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {loading ? "Salvando..." : editingThreat ? "Salvar Alterações" : "Cadastrar Ameaça"}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
         </Portal>
       )}
     </>

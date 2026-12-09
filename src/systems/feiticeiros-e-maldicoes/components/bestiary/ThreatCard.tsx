@@ -1,8 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Skull, Swords, ExternalLink, Shield, Heart, Zap, PlusCircle } from "lucide-react";
+import {
+  Skull,
+  Swords,
+  ExternalLink,
+  Shield,
+  Heart,
+  Footprints,
+  PlusCircle,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { useDice } from "@/core/dice/DiceContext";
+import { useDialog } from "@/core/ui";
 import { FMCharacterData, parseCharacterData } from "../../schemas";
 import { ATTRIBUTE_KEYS } from "../../constants";
 import { getModifier } from "../../formulas";
@@ -16,10 +27,19 @@ interface ThreatCardProps {
     data: string;
   };
   onCloneToCombat?: (charData: FMCharacterData, threatName: string, threatId: string) => void;
+  onEdit?: (threat: { id: string; name: string; data: FMCharacterData }) => void;
+  onDeleted?: () => void;
 }
 
-export function ThreatCard({ campaignId, threat, onCloneToCombat }: ThreatCardProps) {
+export function ThreatCard({
+  campaignId,
+  threat,
+  onCloneToCombat,
+  onEdit,
+  onDeleted,
+}: ThreatCardProps) {
   const { openRoller } = useDice();
+  const { confirm, toast } = useDialog();
 
   let parsed: FMCharacterData;
   try {
@@ -28,11 +48,12 @@ export function ThreatCard({ campaignId, threat, onCloneToCombat }: ThreatCardPr
     return null;
   }
 
-  function handleAttackRoll(name: string, bonus: number) {
+  function handleAttackRoll(name: string, bonus: number, damageFormula?: string) {
     openRoller({
       label: `${threat.name} — ${name}`,
       modifier: bonus,
       defaultDice: "1d20",
+      linkedDamage: damageFormula?.trim() || undefined,
       roller: threat.name,
       characterId: threat.id,
       campaignId,
@@ -50,95 +71,141 @@ export function ThreatCard({ campaignId, threat, onCloneToCombat }: ThreatCardPr
     });
   }
 
+  async function handleDelete() {
+    const ok = await confirm({
+      title: `Excluir "${threat.name}"?`,
+      message: "Esta ameaça será removida permanentemente do bestiário da campanha.",
+      confirmText: "Excluir",
+      cancelText: "Cancelar",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    try {
+      const res = await fetch(`/api/characters/${threat.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Erro ao excluir ameaça");
+      toast.success(`"${threat.name}" removida do bestiário.`);
+      if (onDeleted) onDeleted();
+    } catch (err) {
+      console.error(err);
+      toast.error("Não foi possível excluir a ameaça.");
+    }
+  }
+
+  const traitsSummary = parsed.features
+    ?.map((f) => f.description || f.name)
+    .filter(Boolean)
+    .join(" • ");
+
   return (
-    <div className="p-4 rounded-xl border border-red-950/60 bg-[var(--bg-card)] hover:border-red-800/80 transition-all shadow-xs flex flex-col justify-between">
-      <div>
-        {/* Cabeçalho do Card */}
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-800/60 inline-block mb-1">
+    <div className="p-4 rounded-xl bg-[#14161A] border border-[#23272F] hover:border-white/15 transition-all flex flex-col justify-between gap-3">
+      <div className="space-y-3">
+        {/* Cabeçalho */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0B0C0E] text-zinc-300 border border-[#23272F] inline-block mb-1.5">
               {parsed.grade || "Ameaça"}
             </span>
-            <h4 className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
-              <Skull className="w-3.5 h-3.5 text-red-500 shrink-0" />
-              {threat.name}
+            <h4 className="font-semibold text-sm text-zinc-100 flex items-center gap-1.5 truncate">
+              <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="truncate">{threat.name}</span>
             </h4>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             {onCloneToCombat && (
               <button
                 type="button"
                 onClick={() => onCloneToCombat(parsed, threat.name, threat.id)}
-                className="p-1.5 rounded-lg text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 hover:bg-emerald-900/40 transition-colors cursor-pointer"
-                title="Clonar para o combate ativo"
+                className="p-1.5 rounded-lg text-emerald-400 bg-emerald-950/30 border border-emerald-500/25 hover:bg-emerald-900/40 transition-colors cursor-pointer"
+                title="Enviar para o combate ativo"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit({ id: threat.id, name: threat.name, data: parsed })}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#0B0C0E] border border-transparent hover:border-[#23272F] transition-colors cursor-pointer"
+                title="Editar ameaça"
+              >
+                <Pencil className="w-3.5 h-3.5" />
               </button>
             )}
             <Link
               href={`/mestre/${campaignId}/fichas/${threat.id}`}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-[var(--bg-secondary)] transition-colors"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#0B0C0E] border border-transparent hover:border-[#23272F] transition-colors"
               title="Abrir ficha completa"
             >
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="w-3.5 h-3.5" />
             </Link>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-950/30 transition-colors cursor-pointer"
+              title="Excluir ameaça"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
-        {/* Estatísticas Chave */}
-        <div className="grid grid-cols-3 gap-2 my-2.5 text-center text-xs">
-          <div className="bg-[var(--bg-secondary)] p-1.5 rounded border border-[var(--border-default)]">
-            <span className="flex items-center justify-center gap-1 text-[10px] text-red-400 font-medium">
+        {/* Status Chave */}
+        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+          <div className="bg-[#0B0C0E] p-2 rounded-lg border border-[#23272F]">
+            <span className="flex items-center justify-center gap-1 text-[10px] text-rose-400 font-semibold">
               <Heart className="w-3 h-3" /> PV
             </span>
-            <span className="font-bold">{parsed.hp.max}</span>
+            <span className="font-bold text-zinc-100 mt-0.5 block">{parsed.hp.max}</span>
           </div>
-          <div className="bg-[var(--bg-secondary)] p-1.5 rounded border border-[var(--border-default)]">
-            <span className="flex items-center justify-center gap-1 text-[10px] text-blue-400 font-medium">
-              <Shield className="w-3 h-3" /> Defesa
+          <div className="bg-[#0B0C0E] p-2 rounded-lg border border-[#23272F]">
+            <span className="flex items-center justify-center gap-1 text-[10px] text-zinc-400 font-semibold">
+              <Shield className="w-3 h-3 text-zinc-300" /> Defesa
             </span>
-            <span className="font-bold">{parsed.defense?.total ?? 10}</span>
+            <span className="font-bold text-zinc-100 mt-0.5 block">{parsed.defense?.total ?? 10}</span>
           </div>
-          <div className="bg-[var(--bg-secondary)] p-1.5 rounded border border-[var(--border-default)]">
-            <span className="flex items-center justify-center gap-1 text-[10px] text-amber-400 font-medium">
-              <Zap className="w-3 h-3" /> Desloc.
+          <div className="bg-[#0B0C0E] p-2 rounded-lg border border-[#23272F]">
+            <span className="flex items-center justify-center gap-1 text-[10px] text-zinc-400 font-semibold">
+              <Footprints className="w-3 h-3 text-zinc-400" /> Desloc.
             </span>
-            <span className="font-bold">{parsed.movement || 9}m</span>
+            <span className="font-bold text-zinc-100 mt-0.5 block">{parsed.movement || 9}m</span>
           </div>
         </div>
 
-        {/* Atributos Resumidos */}
-        <div className="grid grid-cols-6 gap-1 my-2 text-center text-[10px]">
+        {/* Atributos */}
+        <div className="grid grid-cols-6 gap-1 text-center text-[10px]">
           {ATTRIBUTE_KEYS.map((k) => {
             const val = parsed.attributes[k] ?? 10;
             const mod = getModifier(val);
             return (
-              <div key={k} className="bg-[var(--bg-secondary)] py-1 rounded">
-                <span className="block text-[9px] text-[var(--text-muted)]">{k}</span>
-                <span className="font-semibold">{mod >= 0 ? `+${mod}` : mod}</span>
+              <div key={k} className="bg-[#0B0C0E] border border-[#23272F] py-1 rounded-lg">
+                <span className="block text-[9px] text-zinc-500">{k}</span>
+                <span className={`font-mono font-semibold ${mod >= 0 ? "text-zinc-200" : "text-rose-400"}`}>
+                  {mod >= 0 ? `+${mod}` : mod}
+                </span>
               </div>
             );
           })}
         </div>
 
-        {/* Ataques Clicáveis */}
+        {/* Ataques */}
         {parsed.weapons && parsed.weapons.length > 0 && (
-          <div className="mt-3 space-y-1.5">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
-              <Swords className="w-3 h-3 text-red-400" /> Ações / Ataques
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+              <Swords className="w-3 h-3 text-zinc-400" /> Ações / Ataques
             </p>
             {parsed.weapons.map((w, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-1 text-xs bg-[var(--bg-secondary)] px-2.5 py-1.5 rounded border border-[var(--border-default)]"
+                className="flex items-center justify-between gap-2 text-xs bg-[#0B0C0E] px-2.5 py-1.5 rounded-lg border border-[#23272F]"
               >
-                <span className="font-medium truncate flex-1">{w.name}</span>
-                <div className="flex items-center gap-1.5">
+                <span className="font-medium text-zinc-200 truncate flex-1">{w.name}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleAttackRoll(w.name, w.attackBonus)}
-                    className="px-2 py-0.5 rounded bg-blue-600/30 text-blue-300 hover:bg-blue-600/50 font-bold text-[11px] cursor-pointer"
+                    onClick={() => handleAttackRoll(w.name, w.attackBonus, w.damage)}
+                    className="px-2 py-0.5 rounded-md bg-[#14161A] hover:bg-zinc-800 border border-[#23272F] text-sky-400 font-mono font-bold text-[11px] cursor-pointer"
                     title="Rolar Ataque (d20)"
                   >
                     {w.attackBonus >= 0 ? `+${w.attackBonus}` : w.attackBonus}
@@ -147,7 +214,7 @@ export function ThreatCard({ campaignId, threat, onCloneToCombat }: ThreatCardPr
                     <button
                       type="button"
                       onClick={() => handleDamageRoll(w.name, w.damage)}
-                      className="px-2 py-0.5 rounded bg-red-600/30 text-red-300 hover:bg-red-600/50 font-medium text-[11px] cursor-pointer"
+                      className="px-2 py-0.5 rounded-md bg-[#14161A] hover:bg-zinc-800 border border-[#23272F] text-rose-400 font-mono font-medium text-[11px] cursor-pointer"
                       title="Rolar Dano"
                     >
                       {w.damage}
@@ -158,14 +225,14 @@ export function ThreatCard({ campaignId, threat, onCloneToCombat }: ThreatCardPr
             ))}
           </div>
         )}
-
-        {/* Habilidades Resumidas */}
-        {parsed.features && parsed.features.length > 0 && (
-          <div className="mt-2.5 text-[11px] text-[var(--text-secondary)] line-clamp-2 italic">
-            {parsed.features[0].description}
-          </div>
-        )}
       </div>
+
+      {/* Resumo de Características / Notas */}
+      {traitsSummary && (
+        <div className="bg-[#0B0C0E] border border-[#23272F] rounded-lg p-2.5 text-[11px] text-zinc-400 leading-relaxed line-clamp-3">
+          {traitsSummary}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Skull, X, Search, Filter } from "lucide-react";
+import { Skull, X, Search, Filter, BookOpen } from "lucide-react";
 import { ThreatFormModal } from "./ThreatFormModal";
+import { ReadyBestiaryModal } from "./ReadyBestiaryModal";
 import { ThreatCard } from "./ThreatCard";
 import { FMCharacterData, parseCharacterData } from "../../schemas";
 import { Portal } from "@/core/ui";
@@ -33,6 +34,12 @@ export function BestiaryDrawer({
 }: BestiaryDrawerProps) {
   const [search, setSearch] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("TODOS");
+  const [isReadyOpen, setIsReadyOpen] = useState(false);
+  const [editingThreat, setEditingThreat] = useState<{
+    id: string;
+    name: string;
+    data: FMCharacterData;
+  } | null>(null);
 
   if (!isOpen) return null;
 
@@ -74,6 +81,13 @@ export function BestiaryDrawer({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsReadyOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] hover:border-white/20 text-zinc-200 transition-all cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-zinc-400" /> 📖 Bestiário Pronto
+            </button>
             <ThreatFormModal
               campaignId={campaignId}
               onSuccess={() => {
@@ -92,30 +106,30 @@ export function BestiaryDrawer({
         </div>
 
         {/* Barra de Filtros e Busca */}
-        <div className="p-4 border-b border-[var(--border-default)] bg-[var(--bg-secondary)] space-y-3">
+        <div className="p-4 border-b border-[#23272F] bg-[#0B0C0E] space-y-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Buscar maldição ou ameaça por nome..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-red-500"
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#14161A] border border-[#23272F] text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-500"
             />
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+            <Filter className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
             {["TODOS", "4° Grau", "3° Grau", "2° Grau", "1° Grau", "Grau Especial"].map(
               (g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setSelectedGrade(g)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     selectedGrade === g
-                      ? "bg-red-600 text-white"
-                      : "bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-white"
+                      ? "bg-rose-600 text-white"
+                      : "bg-[#14161A] border border-[#23272F] text-zinc-400 hover:text-white"
                   }`}
                 >
                   {g}
@@ -128,11 +142,11 @@ export function BestiaryDrawer({
         {/* Lista de Ameaças */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {filteredThreats.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-[var(--text-muted)]">
-              <Skull className="w-10 h-10 mb-2 opacity-30 text-red-400" />
-              <p className="text-sm font-medium">Nenhuma ameaça encontrada.</p>
+            <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-zinc-500">
+              <Skull className="w-10 h-10 mb-2 opacity-30 text-rose-400" />
+              <p className="text-sm font-medium text-zinc-300">Nenhuma ameaça encontrada.</p>
               <p className="text-xs mt-1">
-                Cadastre maldições usando o botão &quot;+ Nova Ameaça&quot; acima.
+                Cadastre maldições usando &quot;+ Nova Ameaça&quot; ou &quot;Bestiário Pronto&quot;.
               </p>
             </div>
           ) : (
@@ -142,6 +156,11 @@ export function BestiaryDrawer({
                   key={threat.id}
                   campaignId={campaignId}
                   threat={threat}
+                  onEdit={(t) => setEditingThreat(t)}
+                  onDeleted={() => {
+                    if (onReloadCampaign) onReloadCampaign();
+                    else window.location.reload();
+                  }}
                   onCloneToCombat={(charData, threatName, threatId) => {
                     if (onCloneToCombat) {
                       onCloneToCombat(charData, threatName, threatId);
@@ -160,6 +179,29 @@ export function BestiaryDrawer({
         </div>
       </div>
     </div>
+
+    <ReadyBestiaryModal
+      isOpen={isReadyOpen}
+      onClose={() => setIsReadyOpen(false)}
+      campaignId={campaignId}
+      onImported={() => {
+        if (onReloadCampaign) onReloadCampaign();
+        else window.location.reload();
+      }}
+    />
+
+    {editingThreat && (
+      <ThreatFormModal
+        campaignId={campaignId}
+        editingThreat={editingThreat}
+        onCloseEdit={() => setEditingThreat(null)}
+        onSuccess={() => {
+          setEditingThreat(null);
+          if (onReloadCampaign) onReloadCampaign();
+          else window.location.reload();
+        }}
+      />
+    )}
     </Portal>
   );
 }
