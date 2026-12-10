@@ -14,6 +14,9 @@ export interface CombatParticipant {
   initiativeRolled?: boolean; // Se a iniciativa já foi rolada ou definida
   maxHp: number;
   currentHp: number;
+  tempHp?: number;          // PV temporários (absorvem dano primeiro)
+  /** Invocação (shikigami/marionete) de um personagem: sincroniza PV com a ficha do dono */
+  invocation?: { ownerCharacterId: string; invocationId: string };
   maxEnergy?: number;
   currentEnergy?: number;
   defense: number;

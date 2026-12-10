@@ -142,10 +142,30 @@ export function TelaoDiceBanner({ roll, onDismiss }: TelaoDiceBannerProps) {
           </div>
         )}
 
-        {/* Feedback de Dano Aplicado no Alvo */}
+        {/* Feedback de Dano / Cura / PV Temp / Invocação no Alvo */}
         {roll.targetName && roll.appliedDamage !== undefined && (
           <div className="mt-2 py-1.5 px-3 rounded-xl bg-rose-950/80 border border-rose-500/80 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 animate-pulse">
             💥 {roll.appliedDamage} de Dano Aplicado em {roll.targetName}!
+          </div>
+        )}
+
+        {roll.targetName && roll.appliedHealing !== undefined && (
+          <div className="mt-2 py-1.5 px-3 rounded-xl bg-emerald-950/80 border border-emerald-500/80 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            💚 {roll.targetName} recuperou {roll.appliedHealing} PV!
+          </div>
+        )}
+
+        {roll.targetName && roll.appliedTempHp !== undefined && (
+          <div className="mt-2 py-1.5 px-3 rounded-xl bg-sky-950/80 border border-sky-500/80 text-sky-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            🛡️ {roll.targetName} recebeu +{roll.appliedTempHp} PV Temporários!
+          </div>
+        )}
+
+        {roll.targetName && roll.invocationStatus && (
+          <div className="mt-2 py-1.5 px-3 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-200 font-bold text-xs text-center">
+            {roll.invocationStatus === "exorcizada"
+              ? `👻 ${roll.targetName} foi EXORCIZADO!`
+              : `✨ ${roll.targetName} foi dissipado!`}
           </div>
         )}
 

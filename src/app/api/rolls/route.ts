@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { syncBus } from "@/core/sync/eventEmitter";
-import { SyncEvent, DiceRollEventData, InitiativeDisplayData } from "@/core/sync/syncTypes";
-import { CombatState, combatToTvData } from "@/core/initiative/initiativeTypes";
-import { parseCharacterData } from "@/systems/feiticeiros-e-maldicoes";
+import { SyncEvent, DiceRollEventData } from "@/core/sync/syncTypes";
 import { generateId } from "@/lib/id";
+import { applyCombatEffect, CombatEffectInput, CombatEffectResult } from "@/lib/combat/applyCombatEffect";
+import { loadCombat, saveCombat } from "@/lib/combat/combatSync";
 
 export async function GET(req: Request) {
   try {
@@ -69,7 +69,8 @@ export async function POST(req: Request) {
       targetName,
       targetDefense,
       isHit,
-      applyDamageToTarget, // { targetId: string, damage: number }
+      applyDamageToTarget, // legado: { targetId, damage }
+      combatEffect, // { targetId, amount, mode: "damage" | "heal" | "tempHp" }
     } = body;
 
     if (!mode || !roller || !formula || total === undefined) {
@@ -105,82 +106,19 @@ export async function POST(req: Request) {
       },
     });
 
-    let appliedDamageAmount: number | undefined = undefined;
+    // 1. Dano / Cura / PV temporário automático no alvo do combate ativo
+    const effectInput: CombatEffectInput | null = combatEffect?.targetId
+      ? { targetId: String(combatEffect.targetId), amount: Number(combatEffect.amount) || 0, mode: combatEffect.mode }
+      : applyDamageToTarget?.targetId
+        ? { targetId: String(applyDamageToTarget.targetId), amount: Number(applyDamageToTarget.damage) || 0, mode: "damage" }
+        : null;
 
-    // 1. Aplicação de dano automático no alvo do combate ativo
-    if (campaignId && applyDamageToTarget && applyDamageToTarget.targetId && applyDamageToTarget.damage > 0) {
+    let effect: CombatEffectResult | null = null;
+    if (campaignId && effectInput && effectInput.amount > 0) {
       try {
-        const campaign = await prisma.campaign.findUnique({
-          where: { id: String(campaignId) },
-          select: { activeCombat: true },
-        });
-
-        if (campaign?.activeCombat) {
-          const combatState: CombatState = JSON.parse(campaign.activeCombat);
-          let targetParticipant: any = null;
-
-          combatState.participants = combatState.participants.map((p) => {
-            if (p.id === applyDamageToTarget.targetId) {
-              const newHp = Math.max(0, p.currentHp - applyDamageToTarget.damage);
-              targetParticipant = { ...p, currentHp: newHp };
-              return targetParticipant;
-            }
-            return p;
-          });
-
-          if (targetParticipant) {
-            appliedDamageAmount = applyDamageToTarget.damage;
-
-            // Salva combate atualizado
-            await prisma.campaign.update({
-              where: { id: String(campaignId) },
-              data: { activeCombat: JSON.stringify(combatState) },
-            });
-
-            // Sincroniza Telão e Mestre
-            const tvData: InitiativeDisplayData = combatToTvData(combatState);
-            syncBus.emit(`campaign:${campaignId}`, {
-              id: generateId("init"),
-              type: "INITIATIVE_UPDATE",
-              campaignId: String(campaignId),
-              payload: tvData,
-              timestamp: Date.now(),
-            });
-
-            // Se o alvo for um Personagem (PC ou com characterId), atualiza a ficha no banco
-            if (targetParticipant.characterId) {
-              try {
-                const char = await prisma.character.findUnique({
-                  where: { id: targetParticipant.characterId },
-                });
-                if (char) {
-                  const sheet = parseCharacterData(char.data);
-                  sheet.hp.current = targetParticipant.currentHp;
-                  await prisma.character.update({
-                    where: { id: targetParticipant.characterId },
-                    data: { data: JSON.stringify(sheet) },
-                  });
-
-                  syncBus.emit(`campaign:${campaignId}`, {
-                    id: generateId("char"),
-                    type: "CHARACTER_UPDATE",
-                    campaignId: String(campaignId),
-                    payload: {
-                      characterId: targetParticipant.characterId,
-                      name: char.name,
-                      data: sheet,
-                    },
-                    timestamp: Date.now(),
-                  });
-                }
-              } catch (cErr) {
-                console.warn("Erro ao atualizar ficha do alvo:", cErr);
-              }
-            }
-          }
-        }
-      } catch (dmgErr) {
-        console.warn("Erro ao aplicar dano automático no combate:", dmgErr);
+        effect = await applyCombatEffect(String(campaignId), effectInput);
+      } catch (effErr) {
+        console.warn("Erro ao aplicar efeito automático no combate:", effErr);
       }
     }
 
@@ -200,10 +138,13 @@ export async function POST(req: Request) {
           isCritical: log.isCritical,
           isFumble: log.isFumble,
           mode: log.mode,
-          targetName: targetName ? String(targetName) : undefined,
+          targetName: effect?.targetName ?? (targetName ? String(targetName) : undefined),
           targetDefense: targetDefense !== undefined ? Number(targetDefense) : undefined,
           isHit: isHit !== undefined ? Boolean(isHit) : undefined,
-          appliedDamage: appliedDamageAmount,
+          appliedDamage: effect?.mode === "damage" ? effect.amount + effect.absorbedByTemp : undefined,
+          appliedHealing: effect?.mode === "heal" ? effect.amount : undefined,
+          appliedTempHp: effect?.mode === "tempHp" ? effect.amount : undefined,
+          invocationStatus: effect?.invocationStatus,
         },
         timestamp: Date.now(),
       };
@@ -212,15 +153,10 @@ export async function POST(req: Request) {
     }
 
     // 3. Iniciativa Automática: se a rolagem for de iniciativa e houver combate ativo na campanha
-    if (campaignId && label && label.toLowerCase().includes("iniciativa")) {
+    if (campaignId && label && String(label).toLowerCase().includes("iniciativa")) {
       try {
-        const campaign = await prisma.campaign.findUnique({
-          where: { id: String(campaignId) },
-          select: { activeCombat: true },
-        });
-
-        if (campaign?.activeCombat) {
-          const combatState: CombatState = JSON.parse(campaign.activeCombat);
+        const combatState = await loadCombat(String(campaignId));
+        if (combatState) {
           let found = false;
           const rollTotal = parseInt(String(total), 10) || 0;
 
@@ -236,25 +172,10 @@ export async function POST(req: Request) {
 
           if (found) {
             combatState.participants.sort((a, b) => {
-              if (b.initiative !== a.initiative) {
-                return b.initiative - a.initiative;
-              }
+              if (b.initiative !== a.initiative) return b.initiative - a.initiative;
               return (b.initiativeBonus || 0) - (a.initiativeBonus || 0);
             });
-
-            await prisma.campaign.update({
-              where: { id: String(campaignId) },
-              data: { activeCombat: JSON.stringify(combatState) },
-            });
-
-            const tvData: InitiativeDisplayData = combatToTvData(combatState);
-            syncBus.emit(`campaign:${campaignId}`, {
-              id: generateId("init"),
-              type: "INITIATIVE_UPDATE",
-              campaignId: String(campaignId),
-              payload: tvData,
-              timestamp: Date.now(),
-            });
+            await saveCombat(String(campaignId), combatState);
           }
         }
       } catch (initErr) {
@@ -262,7 +183,7 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json({ roll: log }, { status: 201 });
+    return NextResponse.json({ roll: log, effect }, { status: 201 });
   } catch (error) {
     console.error("Erro ao registrar rolagem:", error);
     return NextResponse.json(

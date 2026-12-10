@@ -5,7 +5,7 @@ import { calculatePhysicalRoll, extractDiceFormula, parseCritMin, parseFormula }
 import { RollRequest, RollKind, useDice, inferRollKind } from "./DiceContext";
 import { useCombatTargets } from "./useCombatTargets";
 import { CombatTargetSelector } from "./CombatTargetSelector";
-import { RollKindSelector, EffectToggle } from "./RollKindSelector";
+import { RollKindSelector, EffectToggle, HealTempHpToggle } from "./RollKindSelector";
 import { AttackOutcome, AttackOutcomeBadge, EffectFeedback } from "./RollOutcomePanel";
 import { submitRoll, effectModeForKind, CombatEffectResult } from "./submitRoll";
 import { Dice5, Swords } from "lucide-react";
@@ -30,6 +30,7 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
   const [physicalValue, setPhysicalValue] = useState("");
   const [showOnTv, setShowOnTv] = useState(true);
   const [applyEffect, setApplyEffect] = useState(true);
+  const [healAsTemp, setHealAsTemp] = useState(() => Boolean(request?.healAsTemp));
   const [critDamage, setCritDamage] = useState(false);
   const [submitted, setSubmitted] = useState<ReturnType<typeof calculatePhysicalRoll> | null>(null);
   const [outcome, setOutcome] = useState<AttackOutcome | null>(null);
@@ -39,7 +40,12 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
 
   const { targets, selectedTargetId, setSelectedTargetId, selectedTarget } = useCombatTargets(
     request?.campaignId,
-    request?.roller
+    request?.roller,
+    {
+      includeSelf: kind === "heal",
+      selfCharacterId: request?.characterId,
+      selfName: request?.roller,
+    }
   );
 
   const isEffectKind = kind === "damage" || kind === "heal";
@@ -87,7 +93,7 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
 
     const dicePart = isEffectKind ? effectParts.dice || "Dados" : "1d20";
     const formulaStr = `${dicePart}${isEffectKind && critDamage ? " ×2 (Crítico)" : ""}${mod !== 0 ? (mod >= 0 ? `+${mod}` : mod) : ""}`;
-    const effectMode = effectModeForKind(kind, request?.healAsTemp);
+    const effectMode = effectModeForKind(kind, healAsTemp);
 
     try {
       const applied = await submitRoll({
@@ -134,11 +140,15 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
       <RollKindSelector value={kind} onChange={changeKind} />
 
       {targets.length > 0 && (
-        <CombatTargetSelector targets={targets} selectedTargetId={selectedTargetId} onSelectTargetId={setSelectedTargetId} />
+        <CombatTargetSelector targets={targets} selectedTargetId={selectedTargetId} onSelectTargetId={setSelectedTargetId} kind={kind} />
       )}
 
       {selectedTarget && (
-        <EffectToggle kind={kind} targetName={selectedTarget.name} checked={applyEffect} onChange={setApplyEffect} healAsTemp={request?.healAsTemp} />
+        <EffectToggle kind={kind} targetName={selectedTarget.name} checked={applyEffect} onChange={setApplyEffect} healAsTemp={healAsTemp} />
+      )}
+
+      {kind === "heal" && (
+        <HealTempHpToggle checked={healAsTemp} onChange={setHealAsTemp} />
       )}
 
       {isEffectKind && (

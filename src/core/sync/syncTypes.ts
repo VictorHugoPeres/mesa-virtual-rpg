@@ -30,6 +30,10 @@ export interface DiceRollEventData {
   targetDefense?: number;
   isHit?: boolean;
   appliedDamage?: number;
+  appliedHealing?: number;
+  appliedTempHp?: number;
+  /** Invocação derrubada pelo dano (shikigami dissipado/exorcizado) */
+  invocationStatus?: "dissipada" | "exorcizada";
 }
 
 export type HealthStatus = "Saudável" | "Ferido" | "Crítico" | "Gravemente Ferido" | "Derrotado";

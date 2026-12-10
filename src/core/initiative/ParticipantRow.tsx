@@ -187,6 +187,11 @@ export function ParticipantRow({
               className="w-11 text-center bg-transparent text-xs font-bold text-white focus:outline-none"
             />
             <span className="text-[10px] text-zinc-500">/{participant.maxHp}</span>
+            {(participant.tempHp ?? 0) > 0 && (
+              <span className="text-[10px] font-mono font-semibold text-sky-400 ml-0.5" title="PV Temporários">
+                (+{participant.tempHp} Temp)
+              </span>
+            )}
             <button type="button" onClick={() => adjustHp(1)} className="px-1 text-xs font-bold text-emerald-400 hover:text-emerald-300">+1</button>
             <button type="button" onClick={() => adjustHp(5)} className="px-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300">+5</button>
           </div>

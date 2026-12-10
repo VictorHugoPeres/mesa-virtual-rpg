@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { CombatState } from "../initiative/initiativeTypes";
+import { useState, useEffect, useMemo } from "react";
+import { CombatParticipant, CombatState } from "../initiative/initiativeTypes";
 
 export interface CombatTarget {
   id: string;
@@ -11,16 +11,27 @@ export interface CombatTarget {
   currentHp: number;
   maxHp: number;
   characterId?: string;
+  isSelfOption?: boolean;
 }
 
-export function useCombatTargets(campaignId?: string, excludeName?: string) {
-  const [targets, setTargets] = useState<CombatTarget[]>([]);
+export interface UseCombatTargetsOptions {
+  includeSelf?: boolean;
+  selfCharacterId?: string;
+  selfName?: string;
+}
+
+export function useCombatTargets(
+  campaignId?: string,
+  excludeName?: string,
+  options?: UseCombatTargetsOptions
+) {
+  const [participants, setParticipants] = useState<CombatParticipant[]>([]);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [hasCombat, setHasCombat] = useState(false);
 
   useEffect(() => {
     if (!campaignId) {
-      setTargets([]);
+      setParticipants([]);
       setHasCombat(false);
       return;
     }
@@ -30,26 +41,13 @@ export function useCombatTargets(campaignId?: string, excludeName?: string) {
     fetch(`/api/campaigns/${campaignId}/combat`, { signal: abortController.signal })
       .then((res) => res.json())
       .then((data) => {
-        if (data.combatState) {
-          const cs: CombatState = data.combatState;
-          if (cs.participants && cs.participants.length > 0) {
-            setHasCombat(true);
-            const filtered = cs.participants
-              .filter((p) => p.isVisible && (!excludeName || p.name.toLowerCase() !== excludeName.toLowerCase()))
-              .map((p) => ({
-                id: p.id,
-                name: p.name,
-                type: p.type,
-                defense: p.defense ?? 10,
-                currentHp: p.currentHp,
-                maxHp: p.maxHp,
-                characterId: p.characterId,
-              }));
-            setTargets(filtered);
-          } else {
-            setHasCombat(false);
-            setTargets([]);
-          }
+        const cs: CombatState | undefined = data.combatState;
+        if (cs?.participants && cs.participants.length > 0) {
+          setHasCombat(true);
+          setParticipants(cs.participants);
+        } else {
+          setHasCombat(false);
+          setParticipants([]);
         }
       })
       .catch((err) => {
@@ -61,7 +59,53 @@ export function useCombatTargets(campaignId?: string, excludeName?: string) {
     return () => {
       abortController.abort();
     };
-  }, [campaignId, excludeName]);
+  }, [campaignId]);
+
+  const includeSelf = Boolean(options?.includeSelf);
+  const selfCharacterId = options?.selfCharacterId;
+  const selfName = options?.selfName;
+
+  const targets = useMemo<CombatTarget[]>(() => {
+    const visible: CombatTarget[] = participants
+      .filter((p) => {
+        if (!p.isVisible) return false;
+        if (!includeSelf && excludeName && p.name.toLowerCase() === excludeName.toLowerCase()) {
+          return false;
+        }
+        return true;
+      })
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        type: p.type,
+        defense: p.defense ?? 10,
+        currentHp: p.currentHp,
+        maxHp: p.maxHp,
+        characterId: p.characterId,
+      }));
+
+    if (includeSelf && selfCharacterId) {
+      const alreadyInList = visible.some(
+        (t) =>
+          t.characterId === selfCharacterId ||
+          (selfName && t.name.toLowerCase() === selfName.toLowerCase())
+      );
+      if (!alreadyInList) {
+        visible.unshift({
+          id: `self:${selfCharacterId}`,
+          name: `Si mesmo (${selfName || "Personagem"})`,
+          type: "PC",
+          defense: 10,
+          currentHp: 0,
+          maxHp: 0,
+          characterId: selfCharacterId,
+          isSelfOption: true,
+        });
+      }
+    }
+
+    return visible;
+  }, [participants, includeSelf, excludeName, selfCharacterId, selfName]);
 
   const selectedTarget = targets.find((t) => t.id === selectedTargetId) || null;
 

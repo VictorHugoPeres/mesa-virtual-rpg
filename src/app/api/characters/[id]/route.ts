@@ -96,13 +96,21 @@ export async function PUT(
           let combatChanged = false;
 
           combatState.participants = combatState.participants.map((p) => {
-            if (p.characterId === id || p.name.toLowerCase() === updatedName.toLowerCase()) {
+            if (p.invocation?.ownerCharacterId === id) {
+              const inv = validatedData.invocations.find((i) => i.id === p.invocation!.invocationId);
+              if (!inv) return p;
+              combatChanged = true;
+              return { ...p, name: inv.name, currentHp: inv.hpCurrent, maxHp: inv.hpMax, defense: inv.ca };
+            }
+            const sameName = !p.characterId && !p.invocation && p.name.toLowerCase() === updatedName.toLowerCase();
+            if (p.characterId === id || sameName) {
               combatChanged = true;
               return {
                 ...p,
                 name: updatedName,
                 currentHp: validatedData.hp.current,
                 maxHp: validatedData.hp.max,
+                tempHp: validatedData.hp.temp ?? 0,
                 currentEnergy: validatedData.energy.current,
                 maxEnergy: validatedData.energy.max,
                 defense: validatedData.defense?.total ?? p.defense,

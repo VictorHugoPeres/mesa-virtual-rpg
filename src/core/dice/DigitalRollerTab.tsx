@@ -5,7 +5,7 @@ import { rollDigitalDice, RollResult, extractDiceFormula, parseCritMin, RollMode
 import { RollRequest, RollKind, useDice, inferRollKind } from "./DiceContext";
 import { useCombatTargets } from "./useCombatTargets";
 import { CombatTargetSelector } from "./CombatTargetSelector";
-import { RollKindSelector, EffectToggle } from "./RollKindSelector";
+import { RollKindSelector, EffectToggle, HealTempHpToggle } from "./RollKindSelector";
 import { AttackOutcome, AttackOutcomeBadge, EffectFeedback, DamageRollSummary } from "./RollOutcomePanel";
 import { submitRoll, effectModeForKind, CombatEffectResult } from "./submitRoll";
 import { Dices, Swords } from "lucide-react";
@@ -28,6 +28,7 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
   const [rollMode, setRollMode] = useState<RollMode>("normal");
   const [showOnTv, setShowOnTv] = useState(true);
   const [applyEffect, setApplyEffect] = useState(true);
+  const [healAsTemp, setHealAsTemp] = useState(() => Boolean(request?.healAsTemp));
   const [autoDamage, setAutoDamage] = useState(true);
   const [critDamage, setCritDamage] = useState(false);
   const [result, setResult] = useState<RollResult | null>(null);
@@ -39,7 +40,12 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
 
   const { targets, selectedTargetId, setSelectedTargetId, selectedTarget } = useCombatTargets(
     request?.campaignId,
-    request?.roller
+    request?.roller,
+    {
+      includeSelf: kind === "heal",
+      selfCharacterId: request?.characterId,
+      selfName: request?.roller,
+    }
   );
 
   const critMin = parseCritMin(request?.critical);
@@ -107,7 +113,7 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
         setOutcome(attack);
       }
 
-      const effectMode = effectModeForKind(kind, request?.healAsTemp);
+      const effectMode = effectModeForKind(kind, healAsTemp);
       const applied = await submitRoll({
         mode: "DIGITAL",
         campaignId: request?.campaignId,
@@ -152,10 +158,13 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
     <div className="space-y-3">
       <RollKindSelector value={kind} onChange={changeKind} />
       {targets.length > 0 && (
-        <CombatTargetSelector targets={targets} selectedTargetId={selectedTargetId} onSelectTargetId={setSelectedTargetId} />
+        <CombatTargetSelector targets={targets} selectedTargetId={selectedTargetId} onSelectTargetId={setSelectedTargetId} kind={kind} />
       )}
       {selectedTarget && (
-        <EffectToggle kind={kind} targetName={selectedTarget.name} checked={applyEffect} onChange={setApplyEffect} healAsTemp={request?.healAsTemp} />
+        <EffectToggle kind={kind} targetName={selectedTarget.name} checked={applyEffect} onChange={setApplyEffect} healAsTemp={healAsTemp} />
+      )}
+      {kind === "heal" && (
+        <HealTempHpToggle checked={healAsTemp} onChange={setHealAsTemp} />
       )}
       {kind === "attack" && linkedDamage && (
         <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
@@ -168,7 +177,7 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
           type="text"
           value={formula}
           onChange={(e) => setFormula(e.target.value)}
-          placeholder="Ex: 1d20+5, 1d12+1d6+3"
+          placeholder="Ex: 1d20+5, 2d6+3, 10"
           className="flex-1 px-3 py-2 text-sm font-mono font-bold rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-100 focus:outline-none focus:border-white/25"
         />
         <button
