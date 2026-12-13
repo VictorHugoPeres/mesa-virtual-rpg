@@ -16,6 +16,7 @@ export interface CombatEffectResult {
 
 export interface SubmitRollInput {
   mode: "DIGITAL" | "PHYSICAL_INPUT";
+  kind?: RollKind;
   campaignId?: string;
   characterId?: string;
   roller: string;
@@ -65,6 +66,7 @@ export async function submitRoll(input: SubmitRollInput): Promise<CombatEffectRe
         isCritical: input.isCritical,
         isFumble: input.isFumble,
         mode: input.mode,
+        kind: input.kind,
         targetName: target?.name,
         targetDefense: target?.defense,
         isHit: input.isHit,
@@ -79,6 +81,7 @@ export async function submitRoll(input: SubmitRollInput): Promise<CombatEffectRe
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode: input.mode,
+      kind: input.kind,
       campaignId: input.campaignId,
       characterId: input.characterId,
       roller: input.roller,
@@ -97,7 +100,9 @@ export async function submitRoll(input: SubmitRollInput): Promise<CombatEffectRe
         effect && effect.mode === "damage"
           ? { targetId: target!.id, damage: effect.amount }
           : undefined,
-      combatEffect: effect ? { targetId: target!.id, amount: effect.amount, mode: effect.mode } : undefined,
+      combatEffect: effect
+        ? { targetId: target!.id, targetName: target!.name, amount: effect.amount, mode: effect.mode }
+        : undefined,
     }),
   });
 

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { ATTRIBUTE_KEYS } from "./constants";
+import { InvocationSchema } from "./invocationSchema";
+
+export type { InvocationData, InvocationAction, InvocationTrait } from "./invocationSchema";
 
 // ────────────────────────────────────────────
 // Sub-schemas da ficha F&M v2.5
@@ -111,30 +114,7 @@ const InventoryItemSchema = z.object({
   description: z.string().default(""),
 });
 
-const InvocationSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  invocationType: z.enum(["Shikigami", "Marionete", "Maldição Domada"]).default("Shikigami"),
-  grade: z.string().default("4° Grau"),
-  peCost: z.number().default(2),
-  isActive: z.boolean().default(false),
-  isStoredCurse: z.boolean().default(false),
-  hpCurrent: z.number().default(10),
-  hpMax: z.number().default(10),
-  ca: z.number().default(10),
-  movement: z.number().default(9),
-  attributes: z
-    .record(z.enum(ATTRIBUTE_KEYS as unknown as [string, ...string[]]), z.number().min(0).max(30))
-    .default({
-      FOR: 10,
-      DEX: 10,
-      CON: 10,
-      INT: 10,
-      SAB: 10,
-      PRE: 10,
-    }),
-  actionsAndTraits: z.string().default(""),
-});
+// InvocationSchema importado de ./invocationSchema
 
 const TrainingProgressSchema = z.object({
   stage1: z.boolean().default(false),

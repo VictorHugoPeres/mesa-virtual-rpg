@@ -24,7 +24,7 @@ export function TabInvocations({
   characterId,
   campaignId,
 }: TabInvocationsProps) {
-  const { toast } = useDialog();
+  const { confirm, toast } = useDialog();
   const [isGuidedOpen, setIsGuidedOpen] = useState(false);
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
 
@@ -36,8 +36,9 @@ export function TabInvocations({
     handleAddQuick,
     handleImportPreset,
     handleToggleSummon,
+    handleRestoreExorcised,
     handleSendToCombat,
-  } = useInvocationActions(data, onChange, toast, characterName, characterId, campaignId);
+  } = useInvocationActions(data, onChange, toast, characterName, characterId, campaignId, confirm);
 
   return (
     <div className="space-y-6">
@@ -127,6 +128,7 @@ export function TabInvocations({
                 }));
               }}
               onToggleSummon={handleToggleSummon}
+              onRestoreExorcised={handleRestoreExorcised}
               onSendToCombat={campaignId ? handleSendToCombat : undefined}
             />
           ))}

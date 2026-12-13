@@ -10,6 +10,7 @@ export type CombatEffectMode = "damage" | "heal" | "tempHp";
 
 export interface CombatEffectInput {
   targetId: string;
+  targetName?: string;
   amount: number;
   mode?: CombatEffectMode;
 }
@@ -94,7 +95,11 @@ export async function applyCombatEffect(
   const combat = await loadCombat(campaignId);
   if (!combat) return null;
 
-  const idx = combat.participants.findIndex((p) => p.id === input.targetId);
+  let idx = combat.participants.findIndex((p) => p.id === input.targetId);
+  if (idx === -1 && input.targetName) {
+    const targetNameLower = input.targetName.toLowerCase();
+    idx = combat.participants.findIndex((p) => p.name.toLowerCase() === targetNameLower);
+  }
   if (idx === -1) return null;
   const target: CombatParticipant = combat.participants[idx];
 
@@ -129,6 +134,14 @@ export async function applyCombatEffect(
       inv.hpCurrent = next.current;
       if (invocationStatus) {
         inv.isActive = false;
+        inv.freeReturn = false;
+        if (invocationStatus === "exorcizada") {
+          inv.status = "EXORCISED";
+          inv.returnsAtHalf = false;
+        } else {
+          inv.status = "DISMISSED";
+          inv.returnsAtHalf = true;
+        }
       }
       return true;
     });

@@ -15,6 +15,20 @@ interface RestModalProps {
   campaignId?: string;
 }
 
+/** Livro Base p.257: após um descanso, invocações derrubadas voltam ao máximo (exceto exorcizadas). */
+function restInvocations(list: FMCharacterData["invocations"]): FMCharacterData["invocations"] {
+  return (list || []).map((inv) =>
+    inv.status === "EXORCISED"
+      ? inv
+      : {
+          ...inv,
+          returnsAtHalf: false,
+          hpCurrent: inv.hpMax,
+          status: inv.isActive ? "ACTIVE" : "DISMISSED",
+        }
+  );
+}
+
 export function RestModal({
   isOpen,
   onClose,
@@ -59,6 +73,7 @@ export function RestModal({
 
     onChange((prev) => ({
       ...prev,
+      invocations: restInvocations(prev.invocations),
       hp: { ...prev.hp, current: newHp },
       energy: { ...prev.energy, current: newPe },
       hitDice: {
@@ -96,6 +111,7 @@ export function RestModal({
   function handleLongRest() {
     onChange((prev) => ({
       ...prev,
+      invocations: restInvocations(prev.invocations),
       hp: { ...prev.hp, current: prev.hp.max, temp: 0 },
       energy: { ...prev.energy, current: prev.energy.max, temp: 0 },
       hitDice: {
@@ -117,12 +133,15 @@ export function RestModal({
           campaignId,
           roller: characterName,
           characterId,
+          mode: "DIGITAL",
           label: "Descanso Longo (8h)",
-          dice: "-",
+          formula: "-",
+          rawRoll: "[]",
           modifier: 0,
           total: data.hp.max,
-          individualRolls: [],
-          isManual: false,
+          isCritical: false,
+          isFumble: false,
+          showOnTv: true,
         }),
       }).catch((err) => console.warn("Erro ao enviar log de descanso:", err));
     }

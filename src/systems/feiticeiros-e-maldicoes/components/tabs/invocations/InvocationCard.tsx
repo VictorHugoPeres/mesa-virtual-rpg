@@ -17,6 +17,9 @@ export interface InvocationItem {
   grade: string;
   peCost?: number;
   isActive?: boolean;
+  status?: "DISMISSED" | "ACTIVE" | "EXORCISED";
+  freeReturn?: boolean;
+  returnsAtHalf?: boolean;
   isStoredCurse?: boolean;
   hpCurrent: number;
   hpMax: number;
@@ -35,6 +38,7 @@ interface InvocationCardProps {
   onUpdate: (idx: number, updater: (prev: InvocationItem) => InvocationItem) => void;
   onRemove: (idx: number) => void;
   onToggleSummon: (idx: number) => void;
+  onRestoreExorcised?: (idx: number) => void;
   onSendToCombat?: (inv: InvocationItem) => void;
 }
 
@@ -47,12 +51,14 @@ export function InvocationCard({
   onUpdate,
   onRemove,
   onToggleSummon,
+  onRestoreExorcised,
   onSendToCombat,
 }: InvocationCardProps) {
   const { openRoller } = useDice();
   const parsedActions = parseInvocationActions(inv.actionsAndTraits);
   const peCost = inv.peCost ?? 2;
-  const isActive = !!inv.isActive;
+  const isExorcised = inv.status === "EXORCISED";
+  const isActive = !isExorcised && (!!inv.isActive || inv.status === "ACTIVE");
 
   return (
     <div
@@ -76,6 +82,21 @@ export function InvocationCard({
             {isActive && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 <CheckCircle2 className="w-3 h-3" /> Em Campo
+              </span>
+            )}
+            {isExorcised && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                Exorcizada
+              </span>
+            )}
+            {!isExorcised && inv.returnsAtHalf && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                1/2 PV até descanso
+              </span>
+            )}
+            {!isExorcised && inv.freeReturn && !isActive && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                Retorno 0 PE
               </span>
             )}
             {inv.isStoredCurse && (
@@ -141,18 +162,30 @@ export function InvocationCard({
 
       {/* Botões de Controle em Campo & Combate */}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onToggleSummon(idx)}
-          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
-            isActive
-              ? "bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/40 text-emerald-300"
-              : "bg-rose-600 hover:bg-rose-500 text-white shadow-sm"
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          {isActive ? "Dissipar Invocação" : `Invocar (-${peCost} PE)`}
-        </button>
+        {isExorcised ? (
+          onRestoreExorcised && (
+            <button
+              type="button"
+              onClick={() => onRestoreExorcised(idx)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0C0E] hover:bg-[#1A1D24] border border-rose-500/40 text-rose-300 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Restaurar Invocação (Mestre)
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={() => onToggleSummon(idx)}
+            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+              isActive
+                ? "bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/40 text-emerald-300"
+                : "bg-rose-600 hover:bg-rose-500 text-white shadow-sm"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {isActive ? "Dissipar Invocação" : `Invocar (${inv.freeReturn ? "0 PE" : `-${peCost} PE`})`}
+          </button>
+        )}
 
         {campaignId && onSendToCombat && (
           <button

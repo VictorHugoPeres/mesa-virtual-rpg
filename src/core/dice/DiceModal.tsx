@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Portal } from "@/core/ui";
 import { useDice } from "./DiceContext";
 import { DigitalRollerTab } from "./DigitalRollerTab";
@@ -10,6 +10,14 @@ import { Dices, Dice5, X } from "lucide-react";
 export function DiceModal() {
   const { isModalOpen, closeRoller, activeRequest } = useDice();
   const [tab, setTab] = useState<"digital" | "physical">("digital");
+  const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+
+  // Reseta o alvo apenas quando uma nova rolagem é aberta
+  useEffect(() => {
+    if (isModalOpen) {
+      setSelectedTargetId(null);
+    }
+  }, [isModalOpen, activeRequest]);
 
   if (!isModalOpen) return null;
 
@@ -68,9 +76,19 @@ export function DiceModal() {
           {/* Conteúdo da aba */}
           <div className="p-5">
             {tab === "digital" ? (
-              <DigitalRollerTab request={activeRequest} onSuccess={closeRoller} />
+              <DigitalRollerTab
+                request={activeRequest}
+                onSuccess={closeRoller}
+                selectedTargetId={selectedTargetId}
+                onSelectTargetId={setSelectedTargetId}
+              />
             ) : (
-              <PhysicalInputTab request={activeRequest} onSuccess={closeRoller} />
+              <PhysicalInputTab
+                request={activeRequest}
+                onSuccess={closeRoller}
+                selectedTargetId={selectedTargetId}
+                onSelectTargetId={setSelectedTargetId}
+              />
             )}
           </div>
         </div>

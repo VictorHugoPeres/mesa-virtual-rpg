@@ -55,6 +55,7 @@ export async function POST(req: Request) {
 
     const {
       mode,
+      kind,
       campaignId,
       characterId,
       roller,
@@ -108,7 +109,12 @@ export async function POST(req: Request) {
 
     // 1. Dano / Cura / PV temporário automático no alvo do combate ativo
     const effectInput: CombatEffectInput | null = combatEffect?.targetId
-      ? { targetId: String(combatEffect.targetId), amount: Number(combatEffect.amount) || 0, mode: combatEffect.mode }
+      ? {
+          targetId: String(combatEffect.targetId),
+          targetName: combatEffect.targetName ? String(combatEffect.targetName) : targetName ? String(targetName) : undefined,
+          amount: Number(combatEffect.amount) || 0,
+          mode: combatEffect.mode,
+        }
       : applyDamageToTarget?.targetId
         ? { targetId: String(applyDamageToTarget.targetId), amount: Number(applyDamageToTarget.damage) || 0, mode: "damage" }
         : null;
@@ -138,6 +144,7 @@ export async function POST(req: Request) {
           isCritical: log.isCritical,
           isFumble: log.isFumble,
           mode: log.mode,
+          kind: kind ? String(kind) as DiceRollEventData["kind"] : undefined,
           targetName: effect?.targetName ?? (targetName ? String(targetName) : undefined),
           targetDefense: targetDefense !== undefined ? Number(targetDefense) : undefined,
           isHit: isHit !== undefined ? Boolean(isHit) : undefined,

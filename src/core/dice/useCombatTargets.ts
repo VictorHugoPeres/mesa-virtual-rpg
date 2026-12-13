@@ -18,6 +18,8 @@ export interface UseCombatTargetsOptions {
   includeSelf?: boolean;
   selfCharacterId?: string;
   selfName?: string;
+  selectedTargetId?: string | null;
+  onSelectTargetId?: (id: string | null) => void;
 }
 
 export function useCombatTargets(
@@ -26,8 +28,11 @@ export function useCombatTargets(
   options?: UseCombatTargetsOptions
 ) {
   const [participants, setParticipants] = useState<CombatParticipant[]>([]);
-  const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [internalTargetId, setInternalTargetId] = useState<string | null>(null);
   const [hasCombat, setHasCombat] = useState(false);
+
+  const selectedTargetId = options?.selectedTargetId !== undefined ? options.selectedTargetId : internalTargetId;
+  const setSelectedTargetId = options?.onSelectTargetId ?? setInternalTargetId;
 
   useEffect(() => {
     if (!campaignId) {

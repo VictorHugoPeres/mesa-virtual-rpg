@@ -13,6 +13,8 @@ import { Dices, Swords } from "lucide-react";
 interface DigitalRollerTabProps {
   request: RollRequest | null;
   onSuccess: () => void;
+  selectedTargetId?: string | null;
+  onSelectTargetId?: (id: string | null) => void;
 }
 
 function buildInitialFormula(request: RollRequest | null): string {
@@ -21,7 +23,11 @@ function buildInitialFormula(request: RollRequest | null): string {
   return mod !== 0 ? `${clean}${mod >= 0 ? `+${mod}` : mod}` : clean;
 }
 
-export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
+export function DigitalRollerTab({
+  request,
+  selectedTargetId: controlledTargetId,
+  onSelectTargetId: onControlledTargetChange,
+}: DigitalRollerTabProps) {
   const { notifyRollSaved } = useDice();
   const [kind, setKind] = useState<RollKind>(() => inferRollKind(request));
   const [formula, setFormula] = useState(() => buildInitialFormula(request));
@@ -45,6 +51,8 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
       includeSelf: kind === "heal",
       selfCharacterId: request?.characterId,
       selfName: request?.roller,
+      selectedTargetId: controlledTargetId,
+      onSelectTargetId: onControlledTargetChange,
     }
   );
 
@@ -73,6 +81,7 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
     setDamageRoll(dmg);
     const applied = await submitRoll({
       mode: "DIGITAL",
+      kind: "damage",
       campaignId: request?.campaignId,
       characterId: request?.characterId,
       roller,
@@ -116,6 +125,7 @@ export function DigitalRollerTab({ request }: DigitalRollerTabProps) {
       const effectMode = effectModeForKind(kind, healAsTemp);
       const applied = await submitRoll({
         mode: "DIGITAL",
+        kind,
         campaignId: request?.campaignId,
         characterId: request?.characterId,
         roller,

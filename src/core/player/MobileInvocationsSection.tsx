@@ -7,6 +7,11 @@ import {
 } from "@/systems/feiticeiros-e-maldicoes";
 import { useDice } from "@/core/dice/DiceContext";
 import { useDialog } from "@/core/ui";
+import {
+  addInvocationToCombat,
+  removeInvocationFromCombat,
+  logInvocationRoll,
+} from "@/systems/feiticeiros-e-maldicoes/components/tabs/invocations/invocationCombatClient";
 import { Ghost, Sparkles, Dices, Shield, Heart, CheckCircle2 } from "lucide-react";
 
 interface MobileInvocationsSectionProps {
@@ -25,38 +30,60 @@ export function MobileInvocationsSection({
   onUpdateSheet,
 }: MobileInvocationsSectionProps) {
   const { openRoller } = useDice();
-  const { toast } = useDialog();
+  const { toast, confirm } = useDialog();
 
   const invocations = sheet.invocations || [];
   if (invocations.length === 0) return null;
 
-  const activeCount = invocations.filter((inv: any) => inv.isActive).length;
+  const activeCount = invocations.filter((inv) => inv.isActive || inv.status === "ACTIVE").length;
   const maxActive = getMaxActiveInvocations(sheet.specialization, sheet.level);
 
-  function handleToggleSummon(idx: number) {
-    const inv: any = invocations[idx];
+  async function handleToggleSummon(idx: number) {
+    const inv = invocations[idx];
     if (!inv) return;
 
-    if (inv.isActive) {
-      onUpdateSheet((prev) => {
-        const list = [...prev.invocations];
-        list[idx] = { ...list[idx], isActive: false };
-        return { ...prev, invocations: list };
-      });
-      toast.info(`${inv.name} dissipada.`);
+    if (inv.status === "EXORCISED") {
+      toast.error(`${inv.name} foi exorcizada e precisa ser restaurada pelo Mestre.`);
       return;
     }
 
-    const cost = inv.peCost ?? 2;
-    const currentPE = sheet.energy?.current ?? 0;
-    if (currentPE < cost) {
-      toast.warning(`PE Insuficiente! Você tem ${currentPE} PE, mas invocar ${inv.name} requer ${cost} PE.`);
+    if (inv.isActive || inv.status === "ACTIVE") {
+      onUpdateSheet((prev) => {
+        const list = [...prev.invocations];
+        list[idx] = { ...list[idx], isActive: false, status: "DISMISSED", freeReturn: true };
+        return { ...prev, invocations: list };
+      });
+      await removeInvocationFromCombat(campaignId, characterId, inv.id);
+      toast.info(`${inv.name} dissipada voluntariamente (retorno 0 PE).`);
       return;
     }
+
+    if (activeCount >= maxActive) {
+      const ok = await confirm({
+        title: "Limite de invocações em campo",
+        message: `Você já tem ${activeCount}/${maxActive} em campo. Invocar mesmo assim?`,
+        confirmText: "Invocar",
+        variant: "warning",
+      });
+      if (!ok) return;
+    }
+
+    const cost = inv.freeReturn ? 0 : (inv.peCost ?? 2);
+    const currentPE = sheet.energy?.current ?? 0;
+    if (currentPE < cost) {
+      toast.warning(`PE Insuficiente! Você tem ${currentPE} PE, mas ${inv.name} requer ${cost} PE.`);
+      return;
+    }
+
+    const nextHp = inv.freeReturn
+      ? Math.max(1, inv.hpCurrent)
+      : inv.returnsAtHalf
+        ? Math.ceil(inv.hpMax / 2)
+        : inv.hpMax;
 
     onUpdateSheet((prev) => {
       const list = [...prev.invocations];
-      list[idx] = { ...list[idx], isActive: true };
+      list[idx] = { ...list[idx], isActive: true, status: "ACTIVE", hpCurrent: nextHp, freeReturn: false };
       return {
         ...prev,
         energy: { ...prev.energy, current: Math.max(0, (prev.energy?.current ?? 0) - cost) },
@@ -64,26 +91,10 @@ export function MobileInvocationsSection({
       };
     });
 
-    fetch("/api/rolls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mode: "PHYSICAL",
-        campaignId,
-        characterId,
-        roller: characterName,
-        formula: `${cost} PE`,
-        rawRoll: `Invocou ${inv.name} (-${cost} PE)`,
-        modifier: 0,
-        total: cost,
-        label: `Invocação: ${inv.name}`,
-        isCritical: false,
-        isFumble: false,
-        showOnTv: true,
-      }),
-    }).catch((err) => console.warn("Erro ao registrar invocação mobile:", err));
-
-    toast.success(`${inv.name} entrou em campo (-${cost} PE)!`);
+    const label = cost > 0 ? `Invocação: ${inv.name} (-${cost} PE)` : `Invocação: ${inv.name} (retorno grátis)`;
+    logInvocationRoll(campaignId, characterId, characterName, label, cost);
+    await addInvocationToCombat(campaignId, characterId, characterName, inv, nextHp);
+    toast.success(`${inv.name} entrou em campo${cost > 0 ? ` (-${cost} PE)` : " (0 PE)"}!`);
   }
 
   return (
@@ -99,16 +110,17 @@ export function MobileInvocationsSection({
       </div>
 
       <div className="space-y-2">
-        {invocations.map((inv: any, idx: number) => {
-          const isActive = !!inv.isActive;
-          const cost = inv.peCost ?? 2;
+        {invocations.map((inv, idx) => {
+          const isExorcised = inv.status === "EXORCISED";
+          const isActive = !isExorcised && (!!inv.isActive || inv.status === "ACTIVE");
+          const cost = inv.freeReturn ? 0 : (inv.peCost ?? 2);
           const actions = parseInvocationActions(inv.actionsAndTraits || "");
 
           return (
             <div
               key={inv.id || idx}
               className={`p-3.5 rounded-2xl bg-[#14161A] border space-y-2.5 text-xs ${
-                isActive ? "border-emerald-500/40" : "border-[#23272F]"
+                isExorcised ? "border-rose-500/30 opacity-75" : isActive ? "border-emerald-500/40" : "border-[#23272F]"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -118,6 +130,16 @@ export function MobileInvocationsSection({
                     {isActive && (
                       <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                         <CheckCircle2 className="w-2.5 h-2.5" /> Em Campo
+                      </span>
+                    )}
+                    {isExorcised && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                        Exorcizada
+                      </span>
+                    )}
+                    {!isExorcised && inv.returnsAtHalf && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        1/2 PV
                       </span>
                     )}
                   </div>
@@ -137,15 +159,18 @@ export function MobileInvocationsSection({
 
                 <button
                   type="button"
+                  disabled={isExorcised}
                   onClick={() => handleToggleSummon(idx)}
-                  className={`px-2.5 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
-                    isActive
-                      ? "bg-emerald-950/60 border border-emerald-500/40 text-emerald-300"
-                      : "bg-rose-600 hover:bg-rose-500 text-white"
+                  className={`px-2.5 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1 shrink-0 transition-colors ${
+                    isExorcised
+                      ? "bg-zinc-900 border border-[#23272F] text-zinc-500 cursor-not-allowed"
+                      : isActive
+                        ? "bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 cursor-pointer"
+                        : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
                   }`}
                 >
                   <Sparkles className="w-3 h-3" />
-                  {isActive ? "Dissipar" : `Invocar (-${cost} PE)`}
+                  {isExorcised ? "Exorcizada" : isActive ? "Dissipar" : `Invocar (${cost === 0 ? "0 PE" : `-${cost} PE`})`}
                 </button>
               </div>
 
@@ -166,14 +191,10 @@ export function MobileInvocationsSection({
                           campaignId,
                         })
                       }
-                      className="px-2.5 py-1 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-200 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-[10px] font-semibold text-zinc-200 cursor-pointer"
                     >
                       <Dices className="w-3 h-3 text-sky-400" />
                       <span>{act.name}</span>
-                      <span className="text-[10px] font-mono text-zinc-400">
-                        {act.attackBonus !== undefined ? `${act.attackBonus >= 0 ? `+${act.attackBonus}` : act.attackBonus} | ` : ""}
-                        {act.damageFormula}
-                      </span>
                     </button>
                   ))}
                 </div>

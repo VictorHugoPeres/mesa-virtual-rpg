@@ -70,7 +70,7 @@ export function InvocationStatsGrid({ inv, idx, onUpdate }: InvocationStatsGridP
                 const val = parseFloat(e.target.value) || 0;
                 onUpdate(idx, (prev) => ({ ...prev, movement: val }));
               }}
-              className="w-9 text-center font-bold text-sm text-zinc-100 bg-transparent focus:outline-none"
+              className="w-12 text-center font-bold text-sm text-zinc-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <span className="text-[10px] text-zinc-500">m</span>
           </div>

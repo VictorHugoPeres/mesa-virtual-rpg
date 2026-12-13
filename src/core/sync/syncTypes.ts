@@ -26,6 +26,7 @@ export interface DiceRollEventData {
   isCritical: boolean;
   isFumble: boolean;
   mode: string; // "DIGITAL" | "PHYSICAL_INPUT"
+  kind?: "check" | "attack" | "damage" | "heal";
   targetName?: string;
   targetDefense?: number;
   isHit?: boolean;

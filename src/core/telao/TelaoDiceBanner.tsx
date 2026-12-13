@@ -99,7 +99,12 @@ export function TelaoDiceBanner({ roll, onDismiss }: TelaoDiceBannerProps) {
         {roll.isCritical && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400 text-xs font-bold mb-2 animate-pulse">
             <Sparkles className="w-3.5 h-3.5" />
-            SUCESSO CRÍTICO / VANTAGEM!
+            {roll.kind === "damage" ||
+            (!roll.kind &&
+              (roll.label?.toLowerCase().includes("dano") ||
+                roll.formula.toLowerCase().includes("crítico")))
+              ? "💥 DANO CRÍTICO!"
+              : "SUCESSO CRÍTICO / VANTAGEM!"}
           </div>
         )}
         {roll.isFumble && (

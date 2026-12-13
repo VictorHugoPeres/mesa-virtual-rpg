@@ -13,6 +13,8 @@ import { Dice5, Swords } from "lucide-react";
 interface PhysicalInputTabProps {
   request: RollRequest | null;
   onSuccess: () => void;
+  selectedTargetId?: string | null;
+  onSelectTargetId?: (id: string | null) => void;
 }
 
 /** Dados a rolar na mesa e bônus fixo a somar (ex: "1d8+3" → dados "1d8", +3). */
@@ -23,7 +25,11 @@ function splitFormula(raw: string | undefined, extra: number) {
   return { dice, flat: (parsed?.flat ?? 0) + extra };
 }
 
-export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
+export function PhysicalInputTab({
+  request,
+  selectedTargetId: controlledTargetId,
+  onSelectTargetId: onControlledTargetChange,
+}: PhysicalInputTabProps) {
   const { notifyRollSaved } = useDice();
   const [kind, setKind] = useState<RollKind>(() => inferRollKind(request));
   const [effectFormula, setEffectFormula] = useState<string>(() => request?.defaultDice || "");
@@ -45,6 +51,8 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
       includeSelf: kind === "heal",
       selfCharacterId: request?.characterId,
       selfName: request?.roller,
+      selectedTargetId: controlledTargetId,
+      onSelectTargetId: onControlledTargetChange,
     }
   );
 
@@ -65,6 +73,9 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
 
   function changeKind(next: RollKind) {
     setKind(next);
+    if (next === "damage" && linkedDamage && effectFormula === (request?.defaultDice || "")) {
+      setEffectFormula(linkedDamage);
+    }
     resetOutputs();
   }
 
@@ -98,6 +109,7 @@ export function PhysicalInputTab({ request }: PhysicalInputTabProps) {
     try {
       const applied = await submitRoll({
         mode: "PHYSICAL_INPUT",
+        kind,
         campaignId: request?.campaignId,
         characterId: request?.characterId,
         roller: request?.roller || "Mestre",
