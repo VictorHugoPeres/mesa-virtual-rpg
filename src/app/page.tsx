@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Smartphone } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { NewCampaignModal } from "@/components/NewCampaignModal";
 import { CampaignCard } from "@/components/CampaignCard";
@@ -23,9 +25,18 @@ export default async function HomePage() {
 
       {/* Lista de Campanhas */}
       <section>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between gap-2 mb-6">
           <h2 className="text-xl font-semibold text-zinc-100">Campanhas</h2>
-          <NewCampaignModal />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/jogador"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-zinc-200 transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-zinc-400" />
+              Portal do Jogador
+            </Link>
+            <NewCampaignModal />
+          </div>
         </div>
 
         {campaigns.length === 0 ? (

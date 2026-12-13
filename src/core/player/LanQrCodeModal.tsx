@@ -19,6 +19,7 @@ export function LanQrCodeModal({
   const [ip, setIp] = useState<string>("");
   const [port, setPort] = useState<number>(3000);
   const [allIps, setAllIps] = useState<string[]>([]);
+  const [targetMode, setTargetMode] = useState<"campaign" | "selector">("campaign");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -41,7 +42,10 @@ export function LanQrCodeModal({
   if (!isOpen) return null;
 
   const resolvedIp = ip || (typeof window !== "undefined" ? window.location.hostname : "localhost");
-  const playerUrl = `http://${resolvedIp}:${port}/jogador/${campaignId}`;
+  const playerUrl =
+    targetMode === "selector"
+      ? `http://${resolvedIp}:${port}/jogador`
+      : `http://${resolvedIp}:${port}/jogador/${campaignId}`;
 
   async function handleCopy() {
     try {
@@ -92,7 +96,33 @@ export function LanQrCodeModal({
 
         {/* Content */}
         <div className="p-6 flex flex-col items-center text-center space-y-4">
-          <div className="p-4 bg-white rounded-2xl shadow-md border-4 border-blue-500/30">
+          {/* Alternador de Destino do QR Code */}
+          <div className="w-full flex gap-1 p-1 rounded-xl bg-[#0B0C0E] border border-[#23272F]">
+            <button
+              type="button"
+              onClick={() => setTargetMode("campaign")}
+              className={`flex-1 py-1.5 px-2 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                targetMode === "campaign"
+                  ? "bg-[#1A1D24] text-white border border-rose-500/40"
+                  : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+              }`}
+            >
+              Direto para esta Campanha
+            </button>
+            <button
+              type="button"
+              onClick={() => setTargetMode("selector")}
+              className={`flex-1 py-1.5 px-2 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                targetMode === "selector"
+                  ? "bg-[#1A1D24] text-white border border-rose-500/40"
+                  : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+              }`}
+            >
+              Seleção de Campanhas
+            </button>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow-md border-4 border-white/10">
             <QRCodeSVG value={playerUrl} size={190} level="M" />
           </div>
 

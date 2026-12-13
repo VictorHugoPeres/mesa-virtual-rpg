@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { User, Shield, Heart, Activity, Sparkles, ChevronRight } from "lucide-react";
+import { User, Shield, Heart, Activity, Sparkles, ChevronRight, ArrowLeft } from "lucide-react";
 import { parseCharacterData } from "@/systems/feiticeiros-e-maldicoes";
 import { BrandLogo } from "@/components/BrandLogo";
 
@@ -38,8 +38,19 @@ export function MobileCharacterSelector({
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-zinc-100 p-4 flex flex-col max-w-lg mx-auto">
+      {/* Navegação para Seleção de Campanhas */}
+      <div className="pt-1">
+        <Link
+          href="/jogador"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-zinc-400" />
+          Campanhas
+        </Link>
+      </div>
+
       {/* Header */}
-      <div className="pt-4 pb-6 text-center flex flex-col items-center space-y-1">
+      <div className="pt-3 pb-6 text-center flex flex-col items-center space-y-1">
         <BrandLogo variant="full" size="md" className="mb-1" />
         <span className="text-[10px] uppercase font-bold tracking-wider text-rose-400 bg-rose-950/40 border border-rose-800/40 px-2.5 py-0.5 rounded-full inline-block">
           Portal do Jogador
