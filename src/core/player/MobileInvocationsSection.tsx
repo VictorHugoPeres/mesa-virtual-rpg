@@ -3,8 +3,13 @@
 import {
   FMCharacterData,
   getMaxActiveInvocations,
+  getProficiencyBonus,
   parseInvocationActions,
+  calcActionDice,
+  calcInvocationTestBonus,
+  calcInvocationDC,
 } from "@/systems/feiticeiros-e-maldicoes";
+import type { InvocationAction } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
 import { useDice } from "@/core/dice/DiceContext";
 import { useDialog } from "@/core/ui";
 import {
@@ -37,6 +42,33 @@ export function MobileInvocationsSection({
 
   const activeCount = invocations.filter((inv) => inv.isActive || inv.status === "ACTIVE").length;
   const maxActive = getMaxActiveInvocations(sheet.specialization, sheet.level);
+  const ownerBT = getProficiencyBonus(sheet.level);
+
+  function rollStructuredAction(inv: FMCharacterData["invocations"][number], act: InvocationAction) {
+    const useCost = (act.peCost || 0) + (act.category === "cura" && !act.healAsTemp ? 2 : 0);
+    if (useCost > 0) {
+      const currentPE = sheet.energy?.current ?? 0;
+      if (currentPE < useCost) {
+        toast.warning(`PE insuficiente para ${inv.name}: ${act.name} (requer ${useCost} PE).`);
+        return;
+      }
+      onUpdateSheet((prev) => ({ ...prev, energy: { ...prev.energy, current: Math.max(0, prev.energy.current - useCost) } }));
+    }
+    const dice = calcActionDice(inv.grade, act, inv.attributes);
+    const attrVal = inv.attributes[act.attribute] ?? 10;
+    const atk = calcInvocationTestBonus(attrVal, sheet.level, ownerBT, true);
+    const dc = calcInvocationDC(sheet.level, attrVal);
+    const base = { roller: `${characterName} (${inv.name})`, characterId, campaignId };
+    if (act.category === "ataque" && act.resolution === "jogada" && act.targeting === "unico") {
+      openRoller({ ...base, label: `${inv.name}: ${act.name} (Ataque)`, modifier: atk, defaultDice: "1d20", linkedDamage: dice ?? undefined, kind: "attack", critical: "20" });
+    } else if (act.category === "ataque" && dice) {
+      openRoller({ ...base, label: `${inv.name}: ${act.name} — Dano (${act.resolution === "tr" ? `TR ${act.saveName} CD ${dc}` : `+${atk}`})`, modifier: 0, defaultDice: dice, kind: "damage" });
+    } else if (act.category === "cura" && dice) {
+      openRoller({ ...base, label: `${inv.name}: ${act.name} (Cura)`, modifier: 0, defaultDice: dice, kind: "heal", healAsTemp: act.healAsTemp });
+    } else {
+      openRoller({ ...base, label: `${inv.name}: ${act.name}`, modifier: atk, defaultDice: dice || "1d20", kind: dice ? "damage" : "check" });
+    }
+  }
 
   async function handleToggleSummon(idx: number) {
     const inv = invocations[idx];
@@ -173,6 +205,22 @@ export function MobileInvocationsSection({
                   {isExorcised ? "Exorcizada" : isActive ? "Dissipar" : `Invocar (${cost === 0 ? "0 PE" : `-${cost} PE`})`}
                 </button>
               </div>
+
+              {(inv.actions?.length || 0) > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {inv.actions!.map((act, aIdx) => (
+                    <button
+                      key={act.id || aIdx}
+                      type="button"
+                      onClick={() => rollStructuredAction(inv, act)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0B0C0E] border border-rose-500/30 text-[10px] font-semibold text-zinc-100 cursor-pointer"
+                    >
+                      <Dices className="w-3 h-3 text-rose-400" />
+                      <span>{act.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {actions.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-0.5">

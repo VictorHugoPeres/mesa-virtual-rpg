@@ -4,7 +4,7 @@ import { ATTRIBUTE_KEYS } from "./constants";
 export const InvocationActionSchema = z.object({
   id: z.string(),
   name: z.string().default("Nova Ação"),
-  actionType: z.enum(["simples", "complexa"]).default("complexa"),
+  actionType: z.enum(["simples", "complexa", "reacao"]).default("complexa"),
   category: z.enum(["ataque", "cura", "auxilio"]).default("ataque"),
   resolution: z.enum(["jogada", "tr"]).default("jogada"),
   targeting: z.enum(["unico", "multiplo", "area"]).default("unico"),

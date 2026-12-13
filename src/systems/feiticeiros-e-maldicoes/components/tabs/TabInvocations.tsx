@@ -40,6 +40,19 @@ export function TabInvocations({
     handleSendToCombat,
   } = useInvocationActions(data, onChange, toast, characterName, characterId, campaignId, confirm);
 
+  function handleSpendOwnerPe(amount: number, reason: string): boolean {
+    const current = data.energy?.current ?? 0;
+    if (current < amount) {
+      toast.warning(`PE insuficiente para ${reason}: requer ${amount} PE, você tem ${current}.`);
+      return false;
+    }
+    onChange((prev) => ({
+      ...prev,
+      energy: { ...prev.energy, current: Math.max(0, (prev.energy?.current ?? 0) - amount) },
+    }));
+    return true;
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -111,9 +124,11 @@ export function TabInvocations({
               key={inv.id || idx}
               inv={inv as unknown as InvocationItem}
               idx={idx}
+              ownerLevel={data.level}
               characterName={characterName}
               characterId={characterId}
               campaignId={campaignId}
+              onSpendPe={handleSpendOwnerPe}
               onUpdate={(i, updater) => {
                 onChange((prev) => {
                   const list = [...prev.invocations];

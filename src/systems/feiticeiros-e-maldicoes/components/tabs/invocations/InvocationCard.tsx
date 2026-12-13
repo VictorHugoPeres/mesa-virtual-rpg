@@ -5,9 +5,12 @@ import {
   INVOCATION_GRADES,
   InvocationType,
   parseInvocationActions,
+  getProficiencyBonus,
 } from "@/systems/feiticeiros-e-maldicoes";
+import type { InvocationAction, InvocationTrait } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
 import { useDice } from "@/core/dice/DiceContext";
 import { InvocationStatsGrid } from "./InvocationStatsGrid";
+import { InvocationActionsSection } from "./InvocationActionsSection";
 import { Trash2, Zap, Sparkles, Dices, Swords, CheckCircle2 } from "lucide-react";
 
 export interface InvocationItem {
@@ -21,6 +24,8 @@ export interface InvocationItem {
   freeReturn?: boolean;
   returnsAtHalf?: boolean;
   isStoredCurse?: boolean;
+  actions?: InvocationAction[];
+  traits?: InvocationTrait[];
   hpCurrent: number;
   hpMax: number;
   ca: number;
@@ -32,6 +37,7 @@ export interface InvocationItem {
 interface InvocationCardProps {
   inv: InvocationItem;
   idx: number;
+  ownerLevel?: number;
   characterName?: string;
   characterId?: string;
   campaignId?: string;
@@ -40,11 +46,13 @@ interface InvocationCardProps {
   onToggleSummon: (idx: number) => void;
   onRestoreExorcised?: (idx: number) => void;
   onSendToCombat?: (inv: InvocationItem) => void;
+  onSpendPe?: (amount: number, reason: string) => boolean;
 }
 
 export function InvocationCard({
   inv,
   idx,
+  ownerLevel = 1,
   characterName,
   characterId,
   campaignId,
@@ -53,8 +61,10 @@ export function InvocationCard({
   onToggleSummon,
   onRestoreExorcised,
   onSendToCombat,
+  onSpendPe,
 }: InvocationCardProps) {
   const { openRoller } = useDice();
+  const ownerBT = getProficiencyBonus(ownerLevel);
   const parsedActions = parseInvocationActions(inv.actionsAndTraits);
   const peCost = inv.peCost ?? 2;
   const isExorcised = inv.status === "EXORCISED";
@@ -202,7 +212,25 @@ export function InvocationCard({
       {/* Status & Atributos */}
       <InvocationStatsGrid inv={inv} idx={idx} onUpdate={onUpdate} />
 
-      {/* Ações Clicáveis */}
+      {/* Ações Estruturadas (Tabela de Dano v2.5, p.263–272) */}
+      <InvocationActionsSection
+        invName={inv.name}
+        grade={inv.grade}
+        attributes={inv.attributes}
+        actions={inv.actions || []}
+        traitsCount={(inv.traits || []).length}
+        ownerLevel={ownerLevel}
+        ownerBT={ownerBT}
+        characterName={characterName}
+        characterId={characterId}
+        campaignId={campaignId}
+        onChangeActions={(nextActions) =>
+          onUpdate(idx, (prev) => ({ ...prev, actions: nextActions }))
+        }
+        onSpendPe={onSpendPe}
+      />
+
+      {/* Ações Clicáveis (presets / actionsAndTraits) */}
       {parsedActions.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {parsedActions.map((act, aIdx) => (

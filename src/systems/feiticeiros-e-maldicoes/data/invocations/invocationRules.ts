@@ -1,6 +1,7 @@
 /**
  * Regras Oficiais de Invocações v2.5 (Capítulo 10, p. 256–273)
  */
+import { shiftDamageLevel } from "../damageLevels";
 
 export type InvocationType = "Shikigami" | "Marionete" | "Maldição Domada";
 
@@ -37,8 +38,14 @@ export interface GradeRuleConfig {
   baseActionsTraits: number;
   singleTargetMeleeDamage: string;
   singleTargetRangedDamage: string;
-  multiTargetDamage: string;
-  areaDamage: string;
+  damageSave: string;
+  multiTargetDamage: string | null;
+  areaDamage: string | null;
+  healSingle: string;
+  healMulti: string | null;
+  modMultiplier: number;
+  maxActionPe: number;
+  areaSize: number | null;
   rangedDistance: string;
 }
 
@@ -55,8 +62,14 @@ export const INVOCATION_GRADE_RULES: Record<InvocationGrade, GradeRuleConfig> = 
     baseActionsTraits: 2,
     singleTargetMeleeDamage: "2d8",
     singleTargetRangedDamage: "1d12",
-    multiTargetDamage: "1d8",
-    areaDamage: "1d6",
+    damageSave: "1d8",
+    multiTargetDamage: null,
+    areaDamage: null,
+    healSingle: "1d4",
+    healMulti: null,
+    modMultiplier: 1,
+    maxActionPe: 2,
+    areaSize: null,
     rangedDistance: "6m",
   },
   "3° Grau": {
@@ -70,9 +83,15 @@ export const INVOCATION_GRADE_RULES: Record<InvocationGrade, GradeRuleConfig> = 
     extraTrainedSkills: 1,
     baseActionsTraits: 2,
     singleTargetMeleeDamage: "2d10",
-    singleTargetRangedDamage: "1d12 + 1d6",
+    singleTargetRangedDamage: "1d12+1d6",
+    damageSave: "1d12",
     multiTargetDamage: "1d10",
     areaDamage: "1d8",
+    healSingle: "1d8",
+    healMulti: "1d4",
+    modMultiplier: 1,
+    maxActionPe: 4,
+    areaSize: 3,
     rangedDistance: "9m",
   },
   "2° Grau": {
@@ -85,10 +104,16 @@ export const INVOCATION_GRADE_RULES: Record<InvocationGrade, GradeRuleConfig> = 
     defenseBase: 16,
     extraTrainedSkills: 2,
     baseActionsTraits: 3,
-    singleTargetMeleeDamage: "2d12 + 1d8",
+    singleTargetMeleeDamage: "2d12+1d8",
     singleTargetRangedDamage: "2d12",
+    damageSave: "1d12+1d6",
     multiTargetDamage: "1d12",
     areaDamage: "1d10",
+    healSingle: "1d12",
+    healMulti: "1d6",
+    modMultiplier: 1,
+    maxActionPe: 6,
+    areaSize: 4.5,
     rangedDistance: "15m",
   },
   "1° Grau": {
@@ -101,10 +126,16 @@ export const INVOCATION_GRADE_RULES: Record<InvocationGrade, GradeRuleConfig> = 
     defenseBase: 20,
     extraTrainedSkills: 2,
     baseActionsTraits: 3,
-    singleTargetMeleeDamage: "3d10 + 1d6",
-    singleTargetRangedDamage: "2d12 + 1d6",
-    multiTargetDamage: "1d12 + 1d6",
+    singleTargetMeleeDamage: "3d10+1d6",
+    singleTargetRangedDamage: "2d12+1d6",
+    damageSave: "2d12",
+    multiTargetDamage: "1d12+1d6",
     areaDamage: "1d12",
+    healSingle: "1d12+1d8",
+    healMulti: "1d8",
+    modMultiplier: 1,
+    maxActionPe: 8,
+    areaSize: 6,
     rangedDistance: "21m",
   },
   "Grau Especial": {
@@ -119,8 +150,14 @@ export const INVOCATION_GRADE_RULES: Record<InvocationGrade, GradeRuleConfig> = 
     baseActionsTraits: 4,
     singleTargetMeleeDamage: "4d12",
     singleTargetRangedDamage: "3d12",
+    damageSave: "2d12+1d6",
     multiTargetDamage: "2d12",
-    areaDamage: "1d12 + 1d8",
+    areaDamage: "1d12+1d8",
+    healSingle: "2d12+1d6",
+    healMulti: "1d12+1d4",
+    modMultiplier: 2,
+    maxActionPe: 10,
+    areaSize: 7.5,
     rangedDistance: "30m",
   },
 };
@@ -134,11 +171,6 @@ export function normalizeInvocationGrade(grade: string): InvocationGrade {
   return "4° Grau";
 }
 
-/**
- * Limite oficial de invocações simultâneas em campo:
- * - Padrão: 1 invocação em campo
- * - Controlador: 2 no Nível 1, +1 nos níveis 5, 9, 13, 17 (Treinamento em Controle)
- */
 export function getMaxActiveInvocations(specialization: string, level: number): number {
   if (specialization !== "Controlador") return 1;
   if (level >= 17) return 6;
@@ -148,10 +180,6 @@ export function getMaxActiveInvocations(specialization: string, level: number): 
   return 2;
 }
 
-/**
- * PV Máximo de Invocação (p. 261):
- * Se for Maldição guardada em Estoque (Manipulação de Maldições), dobra o bônus fixo por grau.
- */
 export function calcInvocationHP(
   grade: InvocationGrade,
   conValue: number,
@@ -165,41 +193,83 @@ export function calcInvocationHP(
   return Math.max(1, fixedBase + conPart + levelPart);
 }
 
-/**
- * Defesa de Invocação (p. 261):
- * Base do Grau + Mod. DES + BT do Usuário
- */
-export function calcInvocationDefense(
-  grade: InvocationGrade,
-  dexValue: number,
-  ownerBT: number
-): number {
+export function calcInvocationDefense(grade: InvocationGrade, dexValue: number, ownerBT: number): number {
   const rule = INVOCATION_GRADE_RULES[grade];
-  const dexMod = Math.floor((dexValue - 10) / 2);
-  return rule.defenseBase + dexMod + ownerBT;
+  return rule.defenseBase + Math.floor((dexValue - 10) / 2) + ownerBT;
 }
 
-/**
- * CD de Resistência de Invocação (p. 264):
- * 10 + max(1, floor(Nível Usuário / 2)) + Mod. Atributo da Invocação
- */
 export function calcInvocationDC(ownerLevel: number, attrValue: number): number {
-  const halfLevel = Math.max(1, Math.floor(ownerLevel / 2));
-  const mod = Math.floor((attrValue - 10) / 2);
-  return 10 + halfLevel + mod;
+  return 10 + Math.max(1, Math.floor(ownerLevel / 2)) + Math.floor((attrValue - 10) / 2);
 }
 
-/**
- * Bônus de Ataque / Perícia Treinada da Invocação (p. 262):
- * Mod. Atributo + BT Usuário + floor(Nível Usuário / 2)
- */
 export function calcInvocationTestBonus(
   attrValue: number,
   ownerLevel: number,
   ownerBT: number,
   trained = true
 ): number {
-  const mod = Math.floor((attrValue - 10) / 2);
-  const halfLevel = Math.floor(ownerLevel / 2);
-  return mod + halfLevel + (trained ? ownerBT : 0);
+  return Math.floor((attrValue - 10) / 2) + Math.floor(ownerLevel / 2) + (trained ? ownerBT : 0);
+}
+
+export interface ActionLike {
+  actionType: "simples" | "complexa" | "reacao";
+  category: "ataque" | "cura" | "auxilio";
+  resolution: "jogada" | "tr";
+  targeting: "unico" | "multiplo" | "area";
+  melee: boolean;
+  attribute: string;
+  bonusLevels: number;
+  diceOverride: string;
+  peCost: number;
+}
+
+/** Fórmula de dano/cura da ação pela tabela do Grau (p. 265/267) + shiftDamageLevel (+3 níveis se Corpo a Corpo). */
+export function calcActionDice(
+  grade: string,
+  action: ActionLike,
+  attributes: Record<string, number>
+): string | null {
+  if (action.diceOverride?.trim()) return action.diceOverride.trim();
+  if (action.category === "auxilio") return null;
+
+  const r = INVOCATION_GRADE_RULES[normalizeInvocationGrade(grade)];
+  const mod = Math.floor(((attributes[action.attribute] ?? 10) - 10) / 2) * r.modMultiplier;
+
+  let base: string | null;
+  if (action.category === "cura") {
+    base = action.targeting === "unico" ? r.healSingle : r.healMulti;
+  } else if (action.targeting === "area") {
+    base = r.areaDamage;
+  } else if (action.targeting === "multiplo") {
+    base = r.multiTargetDamage;
+  } else {
+    base = action.resolution === "tr" ? r.damageSave : r.singleTargetRangedDamage;
+  }
+  if (!base) return null;
+
+  const levels = (action.category === "ataque" && action.melee ? 3 : 0) + (action.bonusLevels || 0);
+  const dice = levels !== 0 ? shiftDamageLevel(base, levels) : base;
+  return mod !== 0 ? `${dice}${mod > 0 ? `+${mod}` : mod}` : dice;
+}
+
+/** Custo de invocação considerando ações/características acima da cota base do Grau (p. 263). */
+export function calcSummonCost(
+  grade: string,
+  actions: { actionType: "simples" | "complexa" | "reacao" }[],
+  traitsCount: number
+): { total: number; base: number; extraCost: number; extraSlotsUsed: number; baseSlots: number } {
+  const r = INVOCATION_GRADE_RULES[normalizeInvocationGrade(grade)];
+  const entries = [
+    ...actions.map((a) => (a.actionType === "complexa" ? 2 : 1)),
+    ...Array.from({ length: traitsCount }, () => 1),
+  ].sort((a, b) => b - a);
+  const extra = entries.slice(r.baseActionsTraits);
+  const extraCost = extra.reduce((acc, c) => acc + c, 0);
+  return {
+    total: r.peCost + extraCost,
+    base: r.peCost,
+    extraCost,
+    extraSlotsUsed: extra.length,
+    baseSlots: r.baseActionsTraits,
+  };
 }

@@ -14,7 +14,10 @@ import {
   calcInvocationDefense,
   calcInvocationDC,
   calcInvocationTestBonus,
+  calcActionDice,
 } from "../../../data/invocations";
+import type { InvocationAction } from "../../../invocationSchema";
+import { generateId } from "@/lib/id";
 import { X, Sparkles, Plus, Minus, Shield, Heart, Zap } from "lucide-react";
 
 interface GuidedInvocationModalProps {
@@ -34,6 +37,7 @@ interface GuidedInvocationModalProps {
     ca: number;
     movement: number;
     attributes: Record<AttributeKey, number>;
+    actions?: InvocationAction[];
     actionsAndTraits: string;
   }) => void;
 }
@@ -83,10 +87,48 @@ export function GuidedInvocationModal({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const finalName = name.trim() || `${invocationType} (${grade})`;
-    const actionsText = `AÇÕES:\n• Ataque Principal [Complexa]: +${calcAtk} para acertar, ${rule.singleTargetMeleeDamage}${modStr} físico (Corpo a Corpo) ou ${rule.singleTargetRangedDamage}${modStr} a ${rule.rangedDistance}.\n• Auxílio Tático [Simples]: CD ${calcDC}.\n\nCARACTERÍSTICAS:\n• Tipo: ${invocationType}${isStoredCurse ? " (Estoque de Maldição)" : ""}.`;
+    const bestKey = attributes.FOR >= attributes.DEX ? "FOR" : "DEX";
+    const initialActions: InvocationAction[] = [
+      {
+        id: generateId("act"),
+        name: "Ataque Principal",
+        actionType: "complexa",
+        category: "ataque",
+        resolution: "jogada",
+        targeting: "unico",
+        melee: true,
+        attribute: bestKey,
+        saveName: "Reflexos",
+        damageType: "Impacto",
+        peCost: 0,
+        bonusLevels: 0,
+        diceOverride: "",
+        healAsTemp: true,
+        description: "Ataque corpo a corpo pela tabela do Grau (+3 níveis).",
+      },
+      {
+        id: generateId("act"),
+        name: "Auxílio Tático",
+        actionType: "simples",
+        category: "auxilio",
+        resolution: "jogada",
+        targeting: "unico",
+        melee: false,
+        attribute: bestKey,
+        saveName: "Reflexos",
+        damageType: "",
+        peCost: 0,
+        bonusLevels: 0,
+        diceOverride: "",
+        healAsTemp: true,
+        description: `CD ${calcDC}.`,
+      },
+    ];
+    const meleeDice = calcActionDice(grade, initialActions[0], attributes) ?? `${rule.singleTargetMeleeDamage}${modStr}`;
+    const actionsText = `AÇÕES:\n• Ataque Principal [Complexa]: +${calcAtk} para acertar, ${meleeDice} físico (Corpo a Corpo) ou ${rule.singleTargetRangedDamage}${modStr} a ${rule.rangedDistance}.\n• Auxílio Tático [Simples]: CD ${calcDC}.\n\nCARACTERÍSTICAS:\n• Tipo: ${invocationType}${isStoredCurse ? " (Estoque de Maldição)" : ""}.`;
 
     onCreateInvocation({
-      id: Math.random().toString(36).substring(2, 10),
+      id: generateId("inv"),
       name: finalName,
       invocationType,
       grade,
@@ -98,6 +140,7 @@ export function GuidedInvocationModal({
       ca: calcDef,
       movement: 9,
       attributes,
+      actions: initialActions,
       actionsAndTraits: actionsText,
     });
     setName("");

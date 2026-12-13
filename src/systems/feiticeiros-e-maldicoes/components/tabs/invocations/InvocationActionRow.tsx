@@ -1,0 +1,279 @@
+"use client";
+
+import {
+  ATTRIBUTE_KEYS,
+  SAVING_THROWS,
+  INVOCATION_GRADE_RULES,
+  normalizeInvocationGrade,
+  calcActionDice,
+  calcInvocationTestBonus,
+  calcInvocationDC,
+} from "@/systems/feiticeiros-e-maldicoes";
+import type { InvocationAction } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
+import { useDice } from "@/core/dice/DiceContext";
+import { Trash2, Swords, Heart, Dices } from "lucide-react";
+
+interface InvocationActionRowProps {
+  invName: string;
+  grade: string;
+  attributes: Record<string, number>;
+  action: InvocationAction;
+  ownerLevel: number;
+  ownerBT: number;
+  characterName?: string;
+  characterId?: string;
+  campaignId?: string;
+  onChange: (changes: Partial<InvocationAction>) => void;
+  onRemove: () => void;
+  onSpendPe?: (amount: number, reason: string) => boolean;
+}
+
+const fieldCls =
+  "px-2 py-1 text-[11px] rounded-lg bg-[#14161A] border border-[#23272F] text-zinc-200 focus:outline-none focus:border-white/25";
+
+export function InvocationActionRow({
+  invName,
+  grade,
+  attributes,
+  action,
+  ownerLevel,
+  ownerBT,
+  characterName,
+  characterId,
+  campaignId,
+  onChange,
+  onRemove,
+  onSpendPe,
+}: InvocationActionRowProps) {
+  const { openRoller } = useDice();
+  const normGrade = normalizeInvocationGrade(grade);
+  const rules = INVOCATION_GRADE_RULES[normGrade];
+  const dice = calcActionDice(normGrade, action, attributes);
+  const attrVal = attributes[action.attribute] ?? 10;
+  const attackBonus = calcInvocationTestBonus(attrVal, ownerLevel, ownerBT, true);
+  const saveDC = calcInvocationDC(ownerLevel, attrVal);
+  const useCost = (action.peCost || 0) + (action.category === "cura" && !action.healAsTemp ? 2 : 0);
+  const isAttack = action.category === "ataque";
+  const isHeal = action.category === "cura";
+  const noGradeDice = (isAttack || isHeal) && action.targeting !== "unico" && normGrade === "4° Grau" && !action.diceOverride?.trim();
+
+  function handleUse() {
+    if (useCost > 0 && onSpendPe && !onSpendPe(useCost, `${invName}: ${action.name}`)) return;
+    const roller = characterName ? `${characterName} (${invName})` : invName;
+    const base = { roller, characterId, campaignId };
+
+    if (isAttack && action.resolution === "jogada" && action.targeting === "unico") {
+      openRoller({
+        ...base,
+        label: `${invName}: ${action.name} (Ataque)`,
+        modifier: attackBonus,
+        defaultDice: "1d20",
+        linkedDamage: dice ?? undefined,
+        kind: "attack",
+        critical: "20",
+      });
+    } else if (isAttack && dice) {
+      const how = action.resolution === "tr" ? `TR ${action.saveName} CD ${saveDC}` : `Ataque +${attackBonus}`;
+      openRoller({
+        ...base,
+        label: `${invName}: ${action.name} — Dano (${how})`,
+        modifier: 0,
+        defaultDice: dice,
+        kind: "damage",
+      });
+    } else if (isHeal && dice) {
+      openRoller({
+        ...base,
+        label: `${invName}: ${action.name} (Cura)`,
+        modifier: 0,
+        defaultDice: dice,
+        kind: "heal",
+        healAsTemp: action.healAsTemp,
+      });
+    } else {
+      openRoller({
+        ...base,
+        label: `${invName}: ${action.name}`,
+        modifier: attackBonus,
+        defaultDice: dice || "1d20",
+        kind: dice ? "damage" : "check",
+      });
+    }
+  }
+
+  return (
+    <div className="p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-2">
+      <div className="flex items-center gap-1.5">
+        <input
+          value={action.name}
+          onChange={(e) => onChange({ name: e.target.value })}
+          className={`${fieldCls} flex-1 font-semibold`}
+          placeholder="Nome da ação"
+        />
+        <select
+          value={action.actionType}
+          onChange={(e) => onChange({ actionType: e.target.value as InvocationAction["actionType"] })}
+          className={fieldCls}
+        >
+          <option value="complexa">Complexa</option>
+          <option value="simples">Simples</option>
+          <option value="reacao">Reação</option>
+        </select>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+          title="Remover ação"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        <select
+          value={action.category}
+          onChange={(e) => onChange({ category: e.target.value as InvocationAction["category"] })}
+          className={fieldCls}
+        >
+          <option value="ataque">Ataque</option>
+          <option value="cura">Cura</option>
+          <option value="auxilio">Auxílio</option>
+        </select>
+
+        {action.category !== "auxilio" && (
+          <select
+            value={action.targeting}
+            onChange={(e) => onChange({ targeting: e.target.value as InvocationAction["targeting"] })}
+            className={fieldCls}
+          >
+            <option value="unico">Alvo único</option>
+            <option value="multiplo">Alvos múltiplos</option>
+            {isAttack && <option value="area">Área ({rules.areaSize ?? "—"}m)</option>}
+          </select>
+        )}
+
+        {isAttack && (
+          <>
+            <select
+              value={action.resolution}
+              onChange={(e) => onChange({ resolution: e.target.value as InvocationAction["resolution"] })}
+              className={fieldCls}
+            >
+              <option value="jogada">Jogada de Ataque</option>
+              <option value="tr">Teste de Resistência</option>
+            </select>
+            <select
+              value={action.melee ? "corpo" : "dist"}
+              onChange={(e) => onChange({ melee: e.target.value === "corpo" })}
+              className={fieldCls}
+            >
+              <option value="corpo">Corpo a corpo (+3 níveis)</option>
+              <option value="dist">À distância ({rules.rangedDistance})</option>
+            </select>
+            {action.resolution === "tr" && (
+              <select
+                value={action.saveName}
+                onChange={(e) => onChange({ saveName: e.target.value })}
+                className={fieldCls}
+              >
+                {SAVING_THROWS.map((s) => (
+                  <option key={s.name} value={s.name}>TR {s.name}</option>
+                ))}
+              </select>
+            )}
+          </>
+        )}
+
+        <select
+          value={action.attribute}
+          onChange={(e) => onChange({ attribute: e.target.value })}
+          className={fieldCls}
+          title="Atributo da ação"
+        >
+          {ATTRIBUTE_KEYS.map((k) => (
+            <option key={k} value={k}>{k}</option>
+          ))}
+        </select>
+
+        {isAttack && (
+          <input
+            value={action.damageType}
+            onChange={(e) => onChange({ damageType: e.target.value })}
+            placeholder="Tipo dano"
+            className={`${fieldCls} w-24`}
+          />
+        )}
+
+        {isHeal && (
+          <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 px-1.5">
+            <input
+              type="checkbox"
+              checked={!action.healAsTemp}
+              onChange={(e) => onChange({ healAsTemp: !e.target.checked })}
+              className="rounded accent-emerald-500"
+            />
+            <span>Recupera PV (ER, +2 PE)</span>
+          </label>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+        <label className="flex items-center gap-1" title="Ação com Custo: 1 PE = +2 níveis de dano/cura (p.270)">
+          <span>PE extra</span>
+          <input
+            type="number"
+            min={0}
+            max={rules.maxActionPe}
+            value={action.peCost}
+            onChange={(e) => {
+              const pe = Math.min(rules.maxActionPe, Math.max(0, parseInt(e.target.value) || 0));
+              onChange({ peCost: pe, bonusLevels: pe * 2 });
+            }}
+            className={`${fieldCls} w-12 text-center`}
+          />
+        </label>
+        <label className="flex items-center gap-1" title="Deixe vazio para usar a tabela do Grau">
+          <span>Dados manuais</span>
+          <input
+            value={action.diceOverride}
+            onChange={(e) => onChange({ diceOverride: e.target.value })}
+            placeholder={dice ?? "—"}
+            className={`${fieldCls} w-24 font-mono`}
+          />
+        </label>
+      </div>
+
+      <input
+        value={action.description}
+        onChange={(e) => onChange({ description: e.target.value })}
+        placeholder="Efeito / descrição curta da ação"
+        className={`${fieldCls} w-full`}
+      />
+
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <p className="text-[11px] font-mono text-zinc-400 truncate">
+          {isAttack && action.resolution === "jogada" && <>+{attackBonus} · </>}
+          {isAttack && action.resolution === "tr" && <>CD {saveDC} ({action.saveName}) · </>}
+          {dice ? (
+            <span className="text-zinc-200">{dice}{isAttack ? ` ${action.damageType}` : ""}</span>
+          ) : noGradeDice ? (
+            <span className="text-amber-300">4° Grau: apenas alvo único</span>
+          ) : (
+            "sem dados"
+          )}
+          {useCost > 0 && <span className="text-sky-400"> · {useCost} PE</span>}
+        </p>
+
+        <button
+          type="button"
+          onClick={handleUse}
+          disabled={noGradeDice}
+          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white cursor-pointer shrink-0 transition-colors"
+        >
+          {isAttack ? <Swords className="w-3 h-3" /> : isHeal ? <Heart className="w-3 h-3" /> : <Dices className="w-3 h-3" />}
+          Usar
+        </button>
+      </div>
+    </div>
+  );
+}
