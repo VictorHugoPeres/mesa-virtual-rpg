@@ -252,41 +252,54 @@ export function CharacterWizardModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[#23272F] bg-[#0B0C0E] shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              if (currentStep === 1) onClose();
-              else setCurrentStep((prev) => prev - 1);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white hover:bg-[#1A1D24] transition-colors cursor-pointer"
-          >
-            {currentStep === 1 ? "Cancelar" : <><ArrowLeft className="w-3.5 h-3.5" /> Anterior</>}
-          </button>
-
-          {currentStep < 7 && (
-            <div className="flex items-center gap-3">
-              {!isCurrentStepValid && currentStep === 3 && (
-                <span className="text-amber-400 text-xs flex items-center gap-1 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" /> Aloque todos os 6 atributos para avançar
-                </span>
-              )}
-              {!isCurrentStepValid && currentStep === 5 && (
-                <span className="text-amber-400 text-xs flex items-center gap-1 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" /> Conclua a escolha do talento para avançar
-                </span>
-              )}
-              <button
-                type="button"
-                disabled={!isCurrentStepValid}
-                onClick={() => setCurrentStep((prev) => Math.min(7, prev + 1))}
-                className="flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm shadow-rose-950/30 transition-all cursor-pointer active:scale-95"
-              >
-                Próximo Passo
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+        <div className="px-4 sm:px-6 py-3.5 border-t border-[#23272F] bg-[#0B0C0E] shrink-0 space-y-2">
+          {!isCurrentStepValid && (currentStep === 3 || currentStep === 5) && (
+            <div className="sm:hidden text-amber-400 text-[11px] flex items-center justify-center gap-1 font-medium text-center">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {currentStep === 3
+                  ? "Aloque todos os 6 atributos para avançar"
+                  : "Conclua a escolha do talento para avançar"}
+              </span>
             </div>
           )}
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (currentStep === 1) onClose();
+                else setCurrentStep((prev) => prev - 1);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white hover:bg-[#1A1D24] transition-colors cursor-pointer shrink-0"
+            >
+              {currentStep === 1 ? "Cancelar" : <><ArrowLeft className="w-3.5 h-3.5" /> Anterior</>}
+            </button>
+
+            {currentStep < 7 && (
+              <div className="flex items-center gap-3">
+                {!isCurrentStepValid && currentStep === 3 && (
+                  <span className="hidden sm:flex text-amber-400 text-xs items-center gap-1 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" /> Aloque todos os 6 atributos para avançar
+                  </span>
+                )}
+                {!isCurrentStepValid && currentStep === 5 && (
+                  <span className="hidden sm:flex text-amber-400 text-xs items-center gap-1 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" /> Conclua a escolha do talento para avançar
+                  </span>
+                )}
+                <button
+                  type="button"
+                  disabled={!isCurrentStepValid}
+                  onClick={() => setCurrentStep((prev) => Math.min(7, prev + 1))}
+                  className="flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm shadow-rose-950/30 transition-all cursor-pointer active:scale-95 shrink-0"
+                >
+                  Próximo Passo
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

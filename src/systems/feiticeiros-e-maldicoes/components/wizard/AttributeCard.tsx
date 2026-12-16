@@ -1,6 +1,7 @@
 "use client";
 
 import { AttributeKey, ATTRIBUTE_LABELS, ATTRIBUTE_KEYS, getModifier } from "@/systems/feiticeiros-e-maldicoes";
+import { CustomSelect } from "@/core/ui";
 import { AttributeMethod } from "./wizardTypes";
 
 interface AttributeCardProps {
@@ -64,23 +65,25 @@ export function AttributeCard({
 
       <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[#23272F] min-w-0">
         {method === "fixed" || (method === "roll" && currentPool.length > 0) ? (
-          <select
+          <CustomSelect<number>
             value={assignedSlot !== null ? assignedSlot : -1}
-            onChange={(e) => onSelectSlot(Number(e.target.value))}
-            className="px-2 py-1 rounded bg-[#0B0C0E] border border-[#23272F] text-zinc-200 text-xs font-semibold max-w-[145px] sm:max-w-[175px] truncate cursor-pointer"
-          >
-            <option value={-1}>Selecione...</option>
-            {currentPool.map((v, i) => {
-              const usedBy = (ATTRIBUTE_KEYS as readonly AttributeKey[]).find(
-                (k) => k !== attrKey && slotAssignments[k] === i
-              );
-              return (
-                <option key={i} value={i}>
-                  {method === "roll" ? `${v} • Dado #${i + 1}` : v} {usedBy ? `(em ${usedBy} - trocar)` : ""}
-                </option>
-              );
-            })}
-          </select>
+            title={`Valor para ${ATTRIBUTE_LABELS[attrKey]}`}
+            onChange={(slotIdx) => onSelectSlot(slotIdx)}
+            className="max-w-[145px] sm:max-w-[175px]"
+            options={[
+              { value: -1, label: "Selecione..." },
+              ...currentPool.map((v, i) => {
+                const usedBy = (ATTRIBUTE_KEYS as readonly AttributeKey[]).find(
+                  (k) => k !== attrKey && slotAssignments[k] === i
+                );
+                return {
+                  value: i,
+                  label: method === "roll" ? `${v} • Dado #${i + 1}` : `${v}`,
+                  sublabel: usedBy ? `(em ${usedBy} - trocar)` : undefined,
+                };
+              }),
+            ]}
+          />
         ) : method === "pointBuy" ? (
           <div className="flex items-center gap-1 shrink-0">
             <button

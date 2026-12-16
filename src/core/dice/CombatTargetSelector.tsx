@@ -1,6 +1,7 @@
 "use client";
 
 import { Crosshair, Heart } from "lucide-react";
+import { CustomSelect } from "@/core/ui";
 import { CombatTarget } from "./useCombatTargets";
 import type { RollKind } from "./DiceContext";
 
@@ -43,20 +44,20 @@ export function CombatTargetSelector({
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        <select
-          value={selectedTargetId || ""}
-          onChange={(e) => onSelectTargetId(e.target.value || null)}
-          className="flex-1 bg-[#14161A] border border-[#23272F] rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 font-medium focus:outline-none focus:border-white/25 cursor-pointer"
-        >
-          <option value="">Nenhum Alvo (Rolagem Livre)</option>
-          {targets.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.isSelfOption ? t.name : `${t.name} (Def: ${t.defense} | PV: ${t.currentHp}/${t.maxHp})`}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CustomSelect<string>
+        value={selectedTargetId || ""}
+        title={isHeal ? "Selecionar Alvo da Cura" : "Selecionar Alvo"}
+        className="w-full bg-[#14161A]"
+        onChange={(val) => onSelectTargetId(val || null)}
+        options={[
+          { value: "", label: "Nenhum Alvo", sublabel: "(Rolagem Livre)" },
+          ...targets.map((t) => ({
+            value: t.id,
+            label: t.name,
+            sublabel: t.isSelfOption ? undefined : `(Def: ${t.defense} | PV: ${t.currentHp}/${t.maxHp})`,
+          })),
+        ]}
+      />
     </div>
   );
 }

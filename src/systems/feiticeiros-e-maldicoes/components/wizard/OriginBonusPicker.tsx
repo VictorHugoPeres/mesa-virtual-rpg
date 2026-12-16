@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { AttributeKey, ATTRIBUTE_KEYS, ATTRIBUTE_LABELS, Origin } from "@/systems/feiticeiros-e-maldicoes";
+import { CustomSelect } from "@/core/ui";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { FreePointsDistributor } from "./FreePointsDistributor";
 
@@ -102,10 +103,10 @@ export function OriginBonusPicker({
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="text-zinc-300 font-medium">Bônus Adicional (+2):</span>
-            <select
+            <CustomSelect<AttributeKey>
               value={bonusPlus2}
-              onChange={(e) => {
-                const val = e.target.value as AttributeKey;
+              title="Bônus Adicional (+2)"
+              onChange={(val) => {
                 setBonusPlus2(val);
                 if (setAttributeBonuses) {
                   setAttributeBonuses({
@@ -115,12 +116,12 @@ export function OriginBonusPicker({
                   });
                 }
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-200 text-xs font-semibold cursor-pointer"
-            >
-              <option value="FOR">Força (+2 livre =&gt; +3 total)</option>
-              <option value="DEX">Destreza (+2 livre =&gt; +3 total)</option>
-              <option value="CON">Constituição (+2 livre =&gt; +3 total)</option>
-            </select>
+              options={[
+                { value: "FOR", label: "Força", sublabel: "(+2 livre => +3 total)" },
+                { value: "DEX", label: "Destreza", sublabel: "(+2 livre => +3 total)" },
+                { value: "CON", label: "Constituição", sublabel: "(+2 livre => +3 total)" },
+              ]}
+            />
           </div>
         </div>
       ) : isSemTecnicaOrMaldicao && setAttributeBonuses ? (
@@ -154,10 +155,11 @@ export function OriginBonusPicker({
             <label className="block text-[11px] text-zinc-400 mb-1">
               Bônus Primário (+2): {isHerdado && clan ? `(Regra Clã ${clan})` : ""}
             </label>
-            <select
+            <CustomSelect<AttributeKey>
               value={bonusPlus2}
-              onChange={(e) => {
-                const val = e.target.value as AttributeKey;
+              title="Bônus Primário (+2)"
+              className="w-full"
+              onChange={(val) => {
                 setBonusPlus2(val);
                 if (clanRule?.pairedPlus1 && clanRule.pairedPlus1[val]) {
                   setBonusPlus1(clanRule.pairedPlus1[val]);
@@ -166,14 +168,12 @@ export function OriginBonusPicker({
                   setBonusPlus1(fallback);
                 }
               }}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-200 text-xs font-semibold cursor-pointer"
-            >
-              {allowedPlus2.map((k) => (
-                <option key={k} value={k}>
-                  {ATTRIBUTE_LABELS[k]} (+2)
-                </option>
-              ))}
-            </select>
+              options={allowedPlus2.map((k) => ({
+                value: k,
+                label: ATTRIBUTE_LABELS[k],
+                sublabel: "(+2)",
+              }))}
+            />
           </div>
 
           <div>
@@ -186,19 +186,19 @@ export function OriginBonusPicker({
                 <span className="text-[10px] text-zinc-500 font-mono">Regra v2.5</span>
               </div>
             ) : (
-              <select
+              <CustomSelect<AttributeKey>
                 value={bonusPlus1}
-                onChange={(e) => setBonusPlus1(e.target.value as AttributeKey)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-200 text-xs font-semibold cursor-pointer"
-              >
-                {(ATTRIBUTE_KEYS as readonly AttributeKey[])
+                title="Bônus Secundário (+1)"
+                className="w-full"
+                onChange={(val) => setBonusPlus1(val)}
+                options={(ATTRIBUTE_KEYS as readonly AttributeKey[])
                   .filter((k) => k !== bonusPlus2)
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {ATTRIBUTE_LABELS[k]} (+1)
-                    </option>
-                  ))}
-              </select>
+                  .map((k) => ({
+                    value: k,
+                    label: ATTRIBUTE_LABELS[k],
+                    sublabel: "(+1)",
+                  }))}
+              />
             )}
           </div>
         </div>
