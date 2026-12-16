@@ -249,7 +249,6 @@ export function StepAttributes({
         <RollControlsBar
           rolledPool={rolledPool}
           onRollAll={handleRollAll}
-          onApplySuggested={() => applySuggestedValues(rolledPool)}
           onApplyPool={(pool) => {
             setRolledPool(pool);
             applySuggestedValues(pool);

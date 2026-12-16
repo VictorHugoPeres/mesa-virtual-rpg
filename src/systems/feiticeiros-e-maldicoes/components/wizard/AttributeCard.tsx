@@ -76,10 +76,19 @@ export function AttributeCard({
                 const usedBy = (ATTRIBUTE_KEYS as readonly AttributeKey[]).find(
                   (k) => k !== attrKey && slotAssignments[k] === i
                 );
+                const hasDuplicate = method === "roll" && currentPool.filter((x) => x === v).length > 1;
+                const posLabel = hasDuplicate ? `${i + 1}º valor` : "";
+                const sublabel = posLabel && usedBy
+                  ? `${posLabel} • em ${usedBy} - trocar`
+                  : posLabel
+                    ? posLabel
+                    : usedBy
+                      ? `(em ${usedBy} - trocar)`
+                      : undefined;
                 return {
                   value: i,
-                  label: method === "roll" ? `${v} • Dado #${i + 1}` : `${v}`,
-                  sublabel: usedBy ? `(em ${usedBy} - trocar)` : undefined,
+                  label: `${v}`,
+                  sublabel,
                 };
               }),
             ]}
