@@ -76,7 +76,7 @@ export function AttributeCard({
               );
               return (
                 <option key={i} value={i}>
-                  {v} • Dado #{i + 1} {usedBy ? `(em ${usedBy} - trocar)` : ""}
+                  {method === "roll" ? `${v} • Dado #${i + 1}` : v} {usedBy ? `(em ${usedBy} - trocar)` : ""}
                 </option>
               );
             })}
