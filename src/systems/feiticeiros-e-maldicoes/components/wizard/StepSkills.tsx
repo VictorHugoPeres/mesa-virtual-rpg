@@ -6,6 +6,7 @@ import { SavingThrowPicker } from "./SavingThrowPicker";
 import { AttributeSkillBonusSelector } from "./AttributeSkillBonusSelector";
 import { SkillItemCard } from "./SkillItemCard";
 import { Plus, Trash2, Shield, Wrench } from "lucide-react";
+import { CustomSelect } from "@/core/ui";
 
 interface StepSkillsProps {
   specialization: Specialization;
@@ -192,20 +193,18 @@ export function StepSkills({
 
         {/* Seletor Oficial de Ofício */}
         <div className="flex items-center gap-1.5 bg-[#0B0C0E] border border-[#23272F] p-1 rounded-lg">
-          <Wrench className="w-3.5 h-3.5 text-zinc-400 ml-1" />
-          <select
+          <Wrench className="w-3.5 h-3.5 text-zinc-400 ml-1 shrink-0" />
+          <CustomSelect<CraftCategory>
             value={selectedCraftCategory}
-            onChange={(e) => setSelectedCraftCategory(e.target.value as CraftCategory)}
-            className="bg-transparent text-xs text-zinc-200 py-0.5 px-1 focus:outline-none"
-          >
-            {CRAFT_CATEGORIES.map((c) => (
-              <option key={c} value={c} className="bg-[#14161A] text-zinc-100">{c}</option>
-            ))}
-          </select>
+            title="Escolher Categoria de Ofício"
+            onChange={(val) => setSelectedCraftCategory(val)}
+            className="border-0 bg-transparent py-0.5 px-1.5"
+            options={CRAFT_CATEGORIES.map((c) => ({ value: c, label: c }))}
+          />
           <button
             type="button"
             onClick={handleAddCraft}
-            className="px-2 py-0.5 text-xs font-bold bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:text-white rounded cursor-pointer"
+            className="px-2 py-1 text-xs font-bold bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:text-white rounded cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3 h-3 inline" /> Ofício
           </button>

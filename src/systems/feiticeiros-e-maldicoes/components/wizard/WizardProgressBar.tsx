@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
 
 interface WizardProgressBarProps {
@@ -24,9 +25,18 @@ export function WizardProgressBar({
   onStepClick,
 }: WizardProgressBarProps) {
   const progressPercent = Math.round(((currentStep - 1) / (totalSteps - 1)) * 100);
+  const activeChipRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeChipRef.current?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [currentStep]);
 
   return (
-    <div className="w-full space-y-2 border-b border-[#23272F] pb-4 px-6 pt-2 bg-[#0B0C0E]/40">
+    <div className="w-full space-y-2 border-b border-[#23272F] pb-4 px-4 sm:px-6 pt-2 bg-[#0B0C0E]/40">
       {/* Barra de Progresso Superior */}
       <div className="flex items-center justify-between text-xs font-semibold text-zinc-400 mb-1">
         <span>Etapa {currentStep} de {totalSteps} — {STEP_LABELS[currentStep - 1]}</span>
@@ -50,10 +60,11 @@ export function WizardProgressBar({
           return (
             <button
               key={label}
+              ref={isCurrent ? activeChipRef : null}
               type="button"
               disabled={stepNum > currentStep}
               onClick={() => onStepClick(stepNum)}
-              className={`px-2.5 py-1 rounded-full whitespace-nowrap text-xs font-medium transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed ${
+              className={`px-2.5 py-1 rounded-full whitespace-nowrap text-xs font-medium transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed shrink-0 ${
                 isCurrent
                   ? "bg-rose-600 text-white shadow-sm font-semibold"
                   : isDone
