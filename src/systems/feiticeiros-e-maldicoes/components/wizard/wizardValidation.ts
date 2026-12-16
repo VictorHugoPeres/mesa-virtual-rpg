@@ -91,5 +91,21 @@ export function canAdvanceStep(step: number, state: WizardState): boolean {
       return 17 - spent >= 0 && vals.every((v) => v >= 8 && v <= 15);
     }
   }
+  if (step === 5) {
+    if (state.level1FeatId === "incremento_atributo") {
+      const mode = state.level1FeatChoice?.mode || "plus2";
+      const attrs = state.level1FeatChoice?.attrs || [];
+      if (mode === "plus1") {
+        return new Set(attrs).size === 2;
+      }
+      return attrs.length >= 1;
+    }
+    if (state.level1FeatId === "especialista_pericia") {
+      const mode = state.level1FeatChoice?.mode || "trained";
+      const skills = state.level1FeatChoice?.skills || [];
+      if (mode === "expert") return skills.length >= 1;
+      return new Set(skills).size === 2;
+    }
+  }
   return true;
 }

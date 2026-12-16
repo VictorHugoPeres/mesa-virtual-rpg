@@ -12,7 +12,7 @@ import { StepSkills } from "./StepSkills";
 import { StepTechnique } from "./StepTechnique";
 import { StepEquipment } from "./StepEquipment";
 import { StepReview } from "./StepReview";
-import { buildCharacterSheet } from "./wizardPayloadBuilder";
+import { buildCharacterSheet, calculateFinalAttributes } from "./wizardPayloadBuilder";
 import { INITIAL_WIZARD_STATE, canAdvanceStep } from "./wizardValidation";
 
 interface CharacterWizardModalProps {
@@ -96,7 +96,7 @@ export function CharacterWizardModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">Criador Guiado de Personagem</h2>
-              <p className="text-xs text-zinc-400">Sistema Oficial Feiticeiros & Maldições (F&M v2.0)</p>
+              <p className="text-xs text-zinc-400">Sistema Oficial Feiticeiros & Maldições (F&M v2.5)</p>
             </div>
           </div>
           <button
@@ -205,6 +205,9 @@ export function CharacterWizardModal({
               domainExpansion={state.domainExpansion}
               setDomainExpansion={(de) => setState((prev) => ({ ...prev, domainExpansion: de }))}
               level1FeatId={state.level1FeatId}
+              level1FeatChoice={state.level1FeatChoice}
+              attributes={calculateFinalAttributes({ ...state, level1FeatId: undefined, level1FeatChoice: undefined })}
+              trainedSkills={state.trainedSkills}
               onSelectLevel1Feat={(id, name, type, desc) =>
                 setState((prev) => ({
                   ...prev,
@@ -212,7 +215,11 @@ export function CharacterWizardModal({
                   level1FeatName: name,
                   level1FeatType: type,
                   level1FeatDesc: desc,
+                  level1FeatChoice: prev.level1FeatId === id ? prev.level1FeatChoice : undefined,
                 }))
+              }
+              onChangeLevel1FeatChoice={(choice) =>
+                setState((prev) => ({ ...prev, level1FeatChoice: choice }))
               }
             />
           )}
@@ -262,6 +269,11 @@ export function CharacterWizardModal({
               {!isCurrentStepValid && currentStep === 3 && (
                 <span className="text-amber-400 text-xs flex items-center gap-1 font-medium">
                   <AlertCircle className="w-3.5 h-3.5" /> Aloque todos os 6 atributos para avançar
+                </span>
+              )}
+              {!isCurrentStepValid && currentStep === 5 && (
+                <span className="text-amber-400 text-xs flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5" /> Conclua a escolha do talento para avançar
                 </span>
               )}
               <button

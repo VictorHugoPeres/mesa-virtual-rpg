@@ -25,24 +25,37 @@ import {
 
 export function calculateFinalAttributes(state: WizardState): Record<AttributeKey, number> {
   const res: Record<AttributeKey, number> = { ...state.baseAttributes };
-  
+
   if (state.attributeBonuses && Object.keys(state.attributeBonuses).length > 0) {
     (ATTRIBUTE_KEYS as readonly AttributeKey[]).forEach((key) => {
       res[key] = (res[key] || 0) + (state.attributeBonuses?.[key] || 0);
     });
-    return res;
+  } else {
+    const isRestringido = state.origin === "Restringido";
+    if (isRestringido) {
+      res.FOR = (res.FOR || 10) + 1;
+      res.DEX = (res.DEX || 10) + 1;
+      res.CON = (res.CON || 10) + 1;
+      res[state.bonusPlus2] = (res[state.bonusPlus2] || 10) + 2;
+    } else {
+      res[state.bonusPlus2] = (res[state.bonusPlus2] || 10) + 2;
+      res[state.bonusPlus1] = (res[state.bonusPlus1] || 10) + 1;
+    }
   }
 
-  const isRestringido = state.origin === "Restringido";
-  if (isRestringido) {
-    res.FOR = (res.FOR || 10) + 1;
-    res.DEX = (res.DEX || 10) + 1;
-    res.CON = (res.CON || 10) + 1;
-    res[state.bonusPlus2] = (res[state.bonusPlus2] || 10) + 2;
-  } else {
-    res[state.bonusPlus2] = (res[state.bonusPlus2] || 10) + 2;
-    res[state.bonusPlus1] = (res[state.bonusPlus1] || 10) + 1;
+  // Aplica bônus do Talento "Incremento de Atributo" (1º Nível)
+  if (state.level1FeatId === "incremento_atributo" && state.level1FeatChoice?.attrs?.length) {
+    const mode = state.level1FeatChoice.mode === "plus1" ? "plus1" : "plus2";
+    const attrs = state.level1FeatChoice.attrs;
+    if (mode === "plus1") {
+      Array.from(new Set(attrs)).slice(0, 2).forEach((k) => {
+        res[k] = (res[k] || 10) + 1;
+      });
+    } else if (attrs[0]) {
+      res[attrs[0]] = (res[attrs[0]] || 10) + 2;
+    }
   }
+
   return res;
 }
 
@@ -94,9 +107,21 @@ export function buildCharacterSheet(state: WizardState): FMCharacterData {
   }
 
   if (state.level1FeatName) {
+    let choiceSuffix = "";
+    if (state.level1FeatId === "incremento_atributo" && state.level1FeatChoice?.attrs?.length) {
+      choiceSuffix =
+        state.level1FeatChoice.mode === "plus1"
+          ? ` (+1 ${state.level1FeatChoice.attrs.slice(0, 2).join(", +1 ")})`
+          : ` (+2 ${state.level1FeatChoice.attrs[0]})`;
+    } else if (state.level1FeatId === "especialista_pericia" && state.level1FeatChoice?.skills?.length) {
+      choiceSuffix =
+        state.level1FeatChoice.mode === "expert"
+          ? ` (Mestre: ${state.level1FeatChoice.skills[0]})`
+          : ` (Treinadas: ${state.level1FeatChoice.skills.slice(0, 2).join(", ")})`;
+    }
     sheet.features.push({
       id: `feat-level1-${state.level1FeatId || "origem"}`,
-      name: `${state.level1FeatType === "aptidao" ? "Aptidão: " : "Talento: "}${state.level1FeatName}`,
+      name: `${state.level1FeatType === "aptidao" ? "Aptidão: " : "Talento: "}${state.level1FeatName}${choiceSuffix}`,
       current: 1,
       max: 1,
       cost: "-",
@@ -149,6 +174,33 @@ export function buildCharacterSheet(state: WizardState): FMCharacterData {
   sheet.defense.total = calcDefense(sheet);
   sheet.attention = calcAttention(sheet);
   sheet.initiative = calcInitiative(sheet);
+
+  // Bônus mecânicos diretos dos Talentos de 1º Nível
+  if (state.level1FeatId === "atleta_nato") {
+    sheet.movement += 3;
+  } else if (state.level1FeatId === "mente_focada") {
+    if (sheet.skills["Astúcia"]) sheet.skills["Astúcia"].otherBonus += 2;
+    if (sheet.skills["Vontade"]) sheet.skills["Vontade"].otherBonus += 2;
+  } else if (state.level1FeatId === "reflexos_rapidos") {
+    sheet.initiative += 3;
+  } else if (state.level1FeatId === "tolerancia_dor") {
+    sheet.hp.max += 5;
+    sheet.hp.current += 5;
+  } else if (state.level1FeatId === "olhos_atentos") {
+    sheet.attention += 5;
+  } else if (state.level1FeatId === "presenca_imponente") {
+    if (sheet.skills["Intimidação"]) sheet.skills["Intimidação"].otherBonus += 2;
+    if (sheet.skills["Persuasão"]) sheet.skills["Persuasão"].otherBonus += 2;
+  } else if (state.level1FeatId === "especialista_pericia" && state.level1FeatChoice?.skills?.length) {
+    if (state.level1FeatChoice.mode === "expert") {
+      const sk = state.level1FeatChoice.skills[0];
+      sheet.skills[sk] = { ...(sheet.skills[sk] || { otherBonus: 0 }), trained: true, expert: true };
+    } else {
+      state.level1FeatChoice.skills.slice(0, 2).forEach((sk) => {
+        sheet.skills[sk] = { ...(sheet.skills[sk] || { expert: false, otherBonus: 0 }), trained: true };
+      });
+    }
+  }
 
   sheet.cursedProfile = {
     techniqueName: state.techniqueName,

@@ -45,6 +45,11 @@ export interface WizardState {
   level1FeatName?: string;
   level1FeatType?: "talento" | "aptidao";
   level1FeatDesc?: string;
+  level1FeatChoice?: {
+    mode?: string;
+    attrs?: AttributeKey[];
+    skills?: string[];
+  };
   selectedWeapons: string[];
   selectedUniform?: string;
   selectedShield?: string;

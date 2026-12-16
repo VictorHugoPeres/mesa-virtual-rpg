@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AttributeKey, Origin, Specialization } from "@/systems/feiticeiros-e-maldicoes";
-import { WizardSpell } from "./wizardTypes";
+import { WizardSpell, WizardState } from "./wizardTypes";
 import { TechniqueCatalogModal, GuidedSpellBuilderModal } from "../techniques";
 import { Level1FeaturePicker } from "./Level1FeaturePicker";
 import { MartialTechniquesStepPicker } from "./MartialTechniquesStepPicker";
@@ -33,7 +33,11 @@ interface StepTechniqueProps {
     description: string;
   } | undefined) => void;
   level1FeatId?: string;
+  level1FeatChoice?: WizardState["level1FeatChoice"];
+  attributes?: Record<AttributeKey, number>;
+  trainedSkills?: string[];
   onSelectLevel1Feat?: (id: string, name: string, type: "talento" | "aptidao", desc: string) => void;
+  onChangeLevel1FeatChoice?: (next: NonNullable<WizardState["level1FeatChoice"]>) => void;
 }
 
 export function StepTechnique({
@@ -50,7 +54,11 @@ export function StepTechnique({
   domainExpansion,
   setDomainExpansion,
   level1FeatId,
+  level1FeatChoice,
+  attributes,
+  trainedSkills,
   onSelectLevel1Feat,
+  onChangeLevel1FeatChoice,
 }: StepTechniqueProps) {
   const isRestringido = origin === "Restringido" || specialization === "Restringido";
   const isSemTecnica = origin === "Sem Técnica";
@@ -127,8 +135,12 @@ export function StepTechnique({
       {onSelectLevel1Feat && (
         <Level1FeaturePicker
           origin={origin}
+          attributes={attributes}
+          trainedSkills={trainedSkills}
           selectedFeatId={level1FeatId}
+          featChoice={level1FeatChoice}
           onSelectFeat={onSelectLevel1Feat}
+          onChangeFeatChoice={onChangeLevel1FeatChoice}
         />
       )}
 

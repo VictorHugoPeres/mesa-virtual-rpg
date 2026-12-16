@@ -51,7 +51,9 @@ export function StepReview({
   const uniformCa = uniformItem ? uniformItem.caBonus : 0;
   const shieldCa = shieldItem ? shieldItem.caBonus : 0;
 
-  const maxHP = calcSuggestedHP(state.specialization, 1, conMod, state.clan);
+  const maxHP =
+    calcSuggestedHP(state.specialization, 1, conMod, state.clan) +
+    (state.level1FeatId === "tolerancia_dor" ? 5 : 0);
   const maxPE = isRestringido
     ? 0
     : calcSuggestedPE(state.specialization, 1, keyAttrMod, { origin: state.origin, clan: state.clan });
@@ -59,8 +61,12 @@ export function StepReview({
   // Defesa v2.5: 10 + DES + floor(N/2) + Uniforme + Escudo
   const halfLevel = Math.floor(1 / 2); // 0 no Nível 1
   const totalDefense = 10 + dexMod + halfLevel + uniformCa + shieldCa;
-  const initiative = dexMod;
-  const attention = 10 + sabMod + (state.trainedSkills.includes("Percepção") ? 2 : 0);
+  const initiative = dexMod + (state.level1FeatId === "reflexos_rapidos" ? 3 : 0);
+  const attention =
+    10 +
+    sabMod +
+    (state.trainedSkills.includes("Percepção") ? 2 : 0) +
+    (state.level1FeatId === "olhos_atentos" ? 5 : 0);
   const spellDC = calcSpellDC(1, finalAttrs[state.techniqueAttribute] || 10);
 
   const weaponNames = state.selectedWeapons.map(
