@@ -125,11 +125,25 @@ export function CharacterWizardModal({
                   const next = { ...prev, origin: orig };
                   if (orig === "Restringido") {
                     next.specialization = "Restringido";
+                    if (prev.techniqueName === "Proporções 7:3") {
+                      next.techniqueName = "";
+                      next.techniqueDesc = "";
+                    }
+                    next.domainExpansion = undefined;
+                    next.spells = [];
                   } else if (prev.specialization === "Restringido") {
                     next.specialization = "Lutador";
                   }
-                  if (orig === "Sem Técnica" && prev.specialization === "Especialista em Técnica") {
-                    next.specialization = "Lutador";
+                  if (orig === "Sem Técnica") {
+                    if (prev.specialization === "Especialista em Técnica") {
+                      next.specialization = "Lutador";
+                    }
+                    if (prev.techniqueName === "Proporções 7:3") {
+                      next.techniqueName = "";
+                      next.techniqueDesc = "";
+                    }
+                    next.domainExpansion = undefined;
+                    next.spells = [];
                   }
                   return next;
                 });

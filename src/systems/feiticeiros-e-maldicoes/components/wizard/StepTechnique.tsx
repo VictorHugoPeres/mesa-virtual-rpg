@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AttributeKey, Origin, Specialization } from "@/systems/feiticeiros-e-maldicoes";
+import { READY_MARTIAL_TECHNIQUES } from "../../data/martialTechniques";
 import { WizardSpell, WizardState } from "./wizardTypes";
 import { TechniqueCatalogModal, GuidedSpellBuilderModal } from "../techniques";
 import { Level1FeaturePicker } from "./Level1FeaturePicker";
@@ -68,6 +69,29 @@ export function StepTechnique({
 
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+
+  // Garante que Restringido / Sem Técnica não herdem os feitiços padrão de "Proporções 7:3"
+  useEffect(() => {
+    if (isRestringido || isSemTecnica) {
+      if (techniqueName === "Proporções 7:3") {
+        setTechniqueName("");
+        setTechniqueDesc("");
+      }
+      if (domainExpansion && setDomainExpansion) {
+        setDomainExpansion(undefined);
+      }
+      if (isSemTecnica && spells.length > 0) {
+        setSpells([]);
+      } else if (isRestringido && spells.length > 0) {
+        const onlyMartial = spells.filter((s) =>
+          READY_MARTIAL_TECHNIQUES.some((m) => m.name === s.name)
+        );
+        if (onlyMartial.length !== spells.length) {
+          setSpells(onlyMartial);
+        }
+      }
+    }
+  }, [isRestringido, isSemTecnica, techniqueName, spells, domainExpansion, setTechniqueName, setTechniqueDesc, setSpells, setDomainExpansion]);
 
   function handleApplyFromCatalog(techData: {
     name: string;
