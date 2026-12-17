@@ -122,6 +122,11 @@ const TrainingProgressSchema = z.object({
   stage3: z.boolean().default(false),
   stage4: z.boolean().default(false),
   completed: z.boolean().default(false),
+  targetLabel: z.string().optional(),
+  aptitudeChoice: z.string().optional(),
+  physicalBonus: z.record(z.string(), z.number()).optional(),
+  skillInitialTrained: z.boolean().optional(),
+  skillInitialExpert: z.boolean().optional(),
 });
 
 const FeatureSchema = z.object({
@@ -285,6 +290,7 @@ const RawFMCharacterDataSchema = z.object({
   inventory: z.array(InventoryItemSchema).default([]),
   invocations: z.array(InvocationSchema).default([]),
   trainings: z.record(z.string(), TrainingProgressSchema).default({}),
+  interludeFocus: z.number().min(0).default(2).optional(),
   notes: z.string().default(""),
 });
 

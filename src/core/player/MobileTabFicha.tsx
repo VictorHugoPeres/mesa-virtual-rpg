@@ -19,6 +19,7 @@ import { MobileSpellsSection } from "./MobileSpellsSection";
 import { MobileInvocationsSection } from "./MobileInvocationsSection";
 import { MobileConsumablesSection } from "./MobileConsumablesSection";
 import { MobileFeaturesSection } from "./MobileFeaturesSection";
+import { MobileTrainingsSection } from "./MobileTrainingsSection";
 import { RestModal } from "@/systems/feiticeiros-e-maldicoes/components/RestModal";
 import { Heart, Activity, Sparkles, Swords, Moon, Zap } from "lucide-react";
 
@@ -274,6 +275,9 @@ export function MobileTabFicha({
         campaignId={campaignId}
         onUpdateSheet={updateSheet}
       />
+
+      {/* 4.8. Treinamentos */}
+      <MobileTrainingsSection sheet={sheet} />
 
       {/* 5. Perícias e TRs Treinados (Toque para Rolar) */}
       <div className="space-y-2">

@@ -10,3 +10,5 @@ export * from "./invocations";
 export * from "./items";
 export * from "./bestiary";
 export * from "./damageLevels";
+export * from "./trainingLines";
+export * from "./trainingEffects";
