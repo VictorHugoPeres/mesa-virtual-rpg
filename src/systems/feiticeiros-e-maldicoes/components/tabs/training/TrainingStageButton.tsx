@@ -47,7 +47,11 @@ export function TrainingStageButton({
                 : "bg-[#14161A] border-[#23272F]"
             }`}
           >
-            {isDone ? <Check className="w-3 h-3 stroke-[3]" /> : blockedByReq ? <Lock className="w-2.5 h-2.5 text-zinc-500" /> : null}
+            {isDone ? (
+              <Check className="w-3 h-3 stroke-[3]" />
+            ) : blockedByReq || !canToggle ? (
+              <Lock className="w-2.5 h-2.5 text-zinc-500" />
+            ) : null}
           </span>
           <span className="text-xs font-bold text-zinc-100">
             {stageDef.stage}ª Etapa

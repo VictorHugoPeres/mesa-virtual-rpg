@@ -2,7 +2,15 @@ import type { FMCharacterData } from "../schemas";
 import { getBaseTrainingId } from "../data/trainingLines";
 
 export type StageKey = "stage1" | "stage2" | "stage3" | "stage4";
-export type AptitudeKey = "aura" | "control" | "domain" | "barrier" | "rct" | "special";
+export type AptitudeKey = "aura" | "control" | "domain" | "barrier" | "rct";
+
+const APTITUDE_LABELS: Record<AptitudeKey, string> = {
+  aura: "Aura",
+  control: "Controle e Leitura",
+  barrier: "Barreiras",
+  domain: "Domínio",
+  rct: "Energia Reversa",
+};
 
 function addSkillBonus(sheet: FMCharacterData, skillName: string, delta: number) {
   const cur = sheet.skills[skillName] || { trained: false, expert: false, otherBonus: 0 };
@@ -12,8 +20,12 @@ function addSkillBonus(sheet: FMCharacterData, skillName: string, delta: number)
   };
 }
 
-function addAptitude(sheet: FMCharacterData, key: AptitudeKey, delta: number) {
+function addAptitude(sheet: FMCharacterData, key: AptitudeKey, delta: number): string {
   const cur = sheet.cursedProfile.aptitudes[key] ?? 0;
+  const label = APTITUDE_LABELS[key] || key;
+  if (delta > 0 && cur >= 5) {
+    return `${label} já no máx. (5) — converte-se em 1 Aptidão Amaldiçoada gratuita dessa área (p. 366)`;
+  }
   sheet.cursedProfile = {
     ...sheet.cursedProfile,
     aptitudes: {
@@ -21,6 +33,18 @@ function addAptitude(sheet: FMCharacterData, key: AptitudeKey, delta: number) {
       [key]: Math.max(0, Math.min(5, cur + delta)),
     },
   };
+  return `${delta > 0 ? "+" : "-"}1 Aptidão ${label}`;
+}
+
+function adjustWeaponFormula(formula: string, delta: number): string {
+  const trimmed = (formula || "").trim();
+  const match = trimmed.match(/^(.+?)([+-]\d+)$/);
+  if (match) {
+    const nextMod = parseInt(match[2], 10) + delta;
+    if (nextMod === 0) return match[1].trim();
+    return `${match[1].trim()}${nextMod > 0 ? `+${nextMod}` : nextMod}`;
+  }
+  return delta === 0 ? trimmed : `${trimmed}${delta > 0 ? `+${delta}` : delta}`;
 }
 
 function addEnergyMax(sheet: FMCharacterData, delta: number) {
@@ -71,8 +95,7 @@ export function applyTrainingStageEffect(
     }
   } else if (baseId === "barreiras") {
     if (stage === 2) {
-      addAptitude(sheet, "barrier", sign);
-      notes.push(`${adding ? "+" : "-"}1 Aptidão Barreiras`);
+      notes.push(addAptitude(sheet, "barrier", sign));
     }
   } else if (baseId === "compreensao") {
     if (stage === 1) {
@@ -90,8 +113,7 @@ export function applyTrainingStageEffect(
       addSkillBonus(sheet, "Ocultismo", 2 * sign);
       notes.push(`${adding ? "+" : "-"}2 Feitiçaria e Ocultismo`);
       const apt = (progress.aptitudeChoice || "aura") as AptitudeKey;
-      addAptitude(sheet, apt, sign);
-      notes.push(`${adding ? "+" : "-"}1 Aptidão (${apt})`);
+      notes.push(addAptitude(sheet, apt, sign));
     }
   } else if (baseId === "controle_energia") {
     if (stage === 1) {
@@ -101,13 +123,31 @@ export function applyTrainingStageEffect(
       addEnergyMax(sheet, 3 * sign);
       notes.push(`${adding ? "+" : "-"}3 PE Máximo`);
     } else if (stage === 4) {
-      addAptitude(sheet, "control", sign);
-      notes.push(`${adding ? "+" : "-"}1 Aptidão Controle`);
+      notes.push(addAptitude(sheet, "control", sign));
     }
   } else if (baseId === "energia_reversa") {
     if (stage === 2) {
-      addAptitude(sheet, "rct", sign);
-      notes.push(`${adding ? "+" : "-"}1 Energia Reversa`);
+      notes.push(addAptitude(sheet, "rct", sign));
+    }
+  } else if (baseId === "manejo_arma" && progress.targetLabel) {
+    const targetLower = progress.targetLabel.toLowerCase();
+    const wIdx = (sheet.weapons || []).findIndex((w) => w.name.toLowerCase() === targetLower);
+    if (wIdx !== -1) {
+      const w = sheet.weapons[wIdx];
+      const nextWeapons = [...sheet.weapons];
+      if (stage === 2) {
+        nextWeapons[wIdx] = { ...w, attackBonus: (w.attackBonus || 0) + sign };
+        sheet.weapons = nextWeapons;
+        notes.push(`${adding ? "+" : "-"}1 Acerto em ${w.name}`);
+      } else if (stage === 4) {
+        nextWeapons[wIdx] = {
+          ...w,
+          attackBonus: (w.attackBonus || 0) + sign,
+          damage: adjustWeaponFormula(w.damage, 2 * sign),
+        };
+        sheet.weapons = nextWeapons;
+        notes.push(`${adding ? "+" : "-"}1 Acerto e ${adding ? "+" : "-"}2 Dano em ${w.name}`);
+      }
     }
   } else if (baseId === "luta") {
     if (stage === 2) {

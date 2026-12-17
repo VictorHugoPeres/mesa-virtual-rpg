@@ -12,6 +12,7 @@ interface TrainingLineCardProps {
   line: TrainingLineDef;
   data: FMCharacterData;
   progress: TrainingProgress;
+  usedTargets?: string[];
   isExtraInstance?: boolean;
   onToggleStage: (stage: 1 | 2 | 3 | 4) => void;
   onUpdateProgress: (patch: Partial<TrainingProgress>) => void;
@@ -24,6 +25,7 @@ export function TrainingLineCard({
   line,
   data,
   progress,
+  usedTargets,
   isExtraInstance,
   onToggleStage,
   onUpdateProgress,
@@ -98,6 +100,7 @@ export function TrainingLineCard({
             line={line}
             data={data}
             progress={progress}
+            usedTargets={usedTargets}
             onUpdateProgress={onUpdateProgress}
           />
 
@@ -139,14 +142,14 @@ export function TrainingLineCard({
             {line.completeBenefit}
           </div>
 
-          {line.repeatable && progress.completed && onAddRepeat && (
+          {line.repeatable && onAddRepeat && (
             <button
               type="button"
               onClick={onAddRepeat}
               className="w-full py-1.5 px-3 rounded-xl bg-[#0B0C0E] hover:bg-[#1A1D24] border border-[#23272F] hover:border-white/20 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5 text-rose-400" />
-              Novo {line.id === "manejo_arma" ? "Manejo de Arma" : "Treino de Perícia"}
+              Repetir {line.id === "manejo_arma" ? "Manejo de Arma" : "Treino de Perícia"}
             </button>
           )}
         </>

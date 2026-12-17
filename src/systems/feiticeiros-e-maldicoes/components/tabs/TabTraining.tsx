@@ -194,20 +194,30 @@ export function TabTraining({ data, onChange }: TabTrainingProps) {
 
       {/* Grid das 11 Linhas Oficiais */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {cards.map(({ key, line, isExtra }) => (
-          <TrainingLineCard
-            key={key}
-            instanceKey={key}
-            line={line}
-            data={data}
-            progress={trainings[key] || DEFAULT_PROGRESS}
-            isExtraInstance={isExtra}
-            onToggleStage={(stage) => handleToggleStage(key, stage)}
-            onUpdateProgress={(patch) => updateProgress(key, patch)}
-            onAddRepeat={line.repeatable ? () => handleAddRepeat(line.id) : undefined}
-            onRemoveInstance={isExtra ? () => handleRemoveInstance(key) : undefined}
-          />
-        ))}
+        {cards.map(({ key, line, isExtra }) => {
+          const usedTargets = line.repeatable
+            ? cards
+                .filter((c) => c.line.id === line.id && c.key !== key)
+                .map((c) => trainings[c.key]?.targetLabel || "")
+                .filter(Boolean)
+            : undefined;
+
+          return (
+            <TrainingLineCard
+              key={key}
+              instanceKey={key}
+              line={line}
+              data={data}
+              progress={trainings[key] || DEFAULT_PROGRESS}
+              usedTargets={usedTargets}
+              isExtraInstance={isExtra}
+              onToggleStage={(stage) => handleToggleStage(key, stage)}
+              onUpdateProgress={(patch) => updateProgress(key, patch)}
+              onAddRepeat={line.repeatable ? () => handleAddRepeat(line.id) : undefined}
+              onRemoveInstance={isExtra ? () => handleRemoveInstance(key) : undefined}
+            />
+          );
+        })}
       </div>
     </div>
   );

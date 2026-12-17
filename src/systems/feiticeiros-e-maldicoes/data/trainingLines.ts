@@ -140,7 +140,11 @@ export const TRAINING_LINES_DATA: TrainingLineDef[] = [
         focusCost: 1,
         requirementText: "Expansão Incompleta",
         effectText: "Você recebe +1 em rolagens para confrontos e contestações de expansões.",
-        checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.domain ?? 0) >= 1 ? { ok: true } : { ok: false, reason: "Requer Domínio 1+" }),
+        checkRequirement: (d) =>
+          (d.cursedProfile?.aptitudes?.domain ?? 0) >= 1 ||
+          Boolean(d.cursedProfile?.domainExpansion?.name?.trim())
+            ? { ok: true }
+            : { ok: false, reason: "Requer Expansão Incompleta, Completa ou Sem Barreiras" },
       },
       { stage: 2, focusCost: 1, requirementText: "—", effectText: "A área da sua Expansão de Domínio aumenta em +3m." },
       {
@@ -170,26 +174,26 @@ export const TRAINING_LINES_DATA: TrainingLineDef[] = [
         stage: 1,
         focusCost: 1,
         requirementText: "Energia Reversa",
-        effectText: "A quantidade de ER que pode gastar em Aptidões aumenta em +1.",
+        effectText: "A quantidade de PER que pode gastar em Aptidões aumenta em +1.",
         checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.rct ?? 0) >= 1 ? { ok: true } : { ok: false, reason: "Requer Energia Reversa 1+" }),
       },
       { stage: 2, focusCost: 1, requirementText: "—", effectText: "Seu Nível de Aptidão em Energia Reversa aumenta em +1." },
       {
         stage: 3,
         focusCost: 1,
-        requirementText: "Energia Reversa 4",
+        requirementText: "Aptidão Energia Reversa 4",
         effectText: "Custo para regenerar membro/ferida com Regeneração Aprimorada reduz em 2.",
-        checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.rct ?? 0) >= 4 ? { ok: true } : { ok: false, reason: "Requer ER 4+" }),
+        checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.rct ?? 0) >= 4 ? { ok: true } : { ok: false, reason: "Requer Aptidão Energia Reversa 4+" }),
       },
       {
         stage: 4,
         focusCost: 2,
-        requirementText: "Energia Reversa 5",
+        requirementText: "Aptidão Energia Reversa 5",
         effectText: "Pode usar Fluxo Constante para regenerar membros.",
-        checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.rct ?? 0) >= 5 ? { ok: true } : { ok: false, reason: "Requer ER 5" }),
+        checkRequirement: (d) => ((d.cursedProfile?.aptitudes?.rct ?? 0) >= 5 ? { ok: true } : { ok: false, reason: "Requer Aptidão Energia Reversa 5" }),
       },
     ],
-    completeBenefit: "Usa Regeneração Aprimorada para curar exaustão pós-expansão (1 turno a cada 2 pontos de ER).",
+    completeBenefit: "Usa Regeneração Aprimorada para curar exaustão pós-expansão (1 turno a cada 2 pontos de PER).",
   },
   {
     id: "luta",

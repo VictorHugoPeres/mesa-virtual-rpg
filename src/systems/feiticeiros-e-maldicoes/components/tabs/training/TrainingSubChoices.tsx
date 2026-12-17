@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { FMCharacterData, SKILLS_LIST } from "@/systems/feiticeiros-e-maldicoes";
 import type { TrainingLineDef } from "@/systems/feiticeiros-e-maldicoes";
+import { WEAPONS_CATALOG } from "../../../data/equipment";
 import { CustomSelect } from "@/core/ui";
 
 type TrainingProgress = NonNullable<FMCharacterData["trainings"][string]>;
@@ -10,6 +12,7 @@ interface TrainingSubChoicesProps {
   line: TrainingLineDef;
   data: FMCharacterData;
   progress: TrainingProgress;
+  usedTargets?: string[];
   onUpdateProgress: (patch: Partial<TrainingProgress>) => void;
 }
 
@@ -19,40 +22,66 @@ const APTITUDE_OPTIONS = [
   { value: "barrier", label: "Barreiras" },
   { value: "domain", label: "Domínio" },
   { value: "rct", label: "Energia Reversa" },
-  { value: "special", label: "Especiais" },
 ];
 
 export function TrainingSubChoices({
   line,
   data,
   progress,
+  usedTargets = [],
   onUpdateProgress,
 }: TrainingSubChoicesProps) {
+  const [customWeaponMode, setCustomWeaponMode] = useState(false);
+
   if (!line.subChoiceType) return null;
 
   if (line.subChoiceType === "weapon") {
-    const weaponOptions = (data.weapons || []).map((w) => ({
+    const usedSet = new Set(usedTargets.map((t) => t.toLowerCase()));
+    const sheetWeapons = (data.weapons || []).map((w) => ({
       value: w.name,
       label: w.name,
-      sublabel: w.damage,
+      sublabel: `Na ficha • ${w.damage}`,
+      disabled: usedSet.has(w.name.toLowerCase()),
     }));
+    const sheetNames = new Set(sheetWeapons.map((w) => w.value.toLowerCase()));
+    const catalogWeapons = WEAPONS_CATALOG.filter((w) => !sheetNames.has(w.name.toLowerCase())).map((w) => ({
+      value: w.name,
+      label: w.name,
+      sublabel: `${w.category} • ${w.damage}`,
+      disabled: usedSet.has(w.name.toLowerCase()),
+    }));
+    const allOptions = [
+      ...sheetWeapons,
+      ...catalogWeapons,
+      { value: "__custom__", label: "Outra arma (digitar nome)...", sublabel: "Customizada" },
+    ];
+    const isCustomValue =
+      customWeaponMode ||
+      (Boolean(progress.targetLabel) && !allOptions.some((o) => o.value === progress.targetLabel));
 
     return (
       <div className="p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-1.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-          Arma Escolhida para Manejo
+          Arma Escolhida para Manejo {progress.stage1 ? "(Travada após 1ª Etapa)" : ""}
         </span>
-        {weaponOptions.length > 0 ? (
-          <CustomSelect<string>
-            value={progress.targetLabel || ""}
-            title="Selecionar Arma"
-            placeholder="Escolha uma arma da ficha..."
-            className="w-full"
-            disabled={progress.stage1}
-            onChange={(val) => onUpdateProgress({ targetLabel: val })}
-            options={weaponOptions}
-          />
-        ) : (
+        <CustomSelect<string>
+          value={isCustomValue ? "__custom__" : progress.targetLabel || ""}
+          title="Selecionar Arma"
+          placeholder="Escolha uma arma da ficha ou catálogo..."
+          className="w-full"
+          disabled={progress.stage1}
+          onChange={(val) => {
+            if (val === "__custom__") {
+              setCustomWeaponMode(true);
+              onUpdateProgress({ targetLabel: "" });
+            } else {
+              setCustomWeaponMode(false);
+              onUpdateProgress({ targetLabel: val });
+            }
+          }}
+          options={allOptions}
+        />
+        {isCustomValue && (
           <input
             type="text"
             value={progress.targetLabel || ""}
@@ -67,16 +96,18 @@ export function TrainingSubChoices({
   }
 
   if (line.subChoiceType === "skill") {
+    const usedSet = new Set(usedTargets.map((t) => t.toLowerCase()));
     const skillOptions = SKILLS_LIST.filter((s) => !s.isSavingThrow).map((s) => ({
       value: s.name,
       label: s.name,
-      sublabel: s.attribute,
+      sublabel: usedSet.has(s.name.toLowerCase()) ? `${s.attribute} • Já treinada em outro bloco` : s.attribute,
+      disabled: usedSet.has(s.name.toLowerCase()),
     }));
 
     return (
       <div className="p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-1.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-          Perícia Escolhida
+          Perícia Escolhida {progress.stage1 ? "(Travada após 1ª Etapa)" : ""}
         </span>
         <CustomSelect<string>
           value={progress.targetLabel || ""}
@@ -95,7 +126,7 @@ export function TrainingSubChoices({
     return (
       <div className="p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-1.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-          Aptidão +1 ao Completar (Bônus Completo)
+          Aptidão +1 ao Completar (Máx. 5 — p. 366)
         </span>
         <CustomSelect<string>
           value={progress.aptitudeChoice || "aura"}
@@ -124,11 +155,9 @@ export function TrainingSubChoices({
 
     return (
       <div className="p-2.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            2ª Etapa: +2 Pontos Físicos ({total}/2)
-          </span>
-        </div>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+          2ª Etapa: +2 Pontos Físicos ({total}/2)
+        </span>
         <div className="grid grid-cols-3 gap-2 text-center">
           {(["FOR", "DEX", "CON"] as const).map((k) => (
             <div key={k} className="p-1.5 rounded-lg bg-[#14161A] border border-[#23272F]">
