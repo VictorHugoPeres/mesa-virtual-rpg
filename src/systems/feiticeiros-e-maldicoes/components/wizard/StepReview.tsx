@@ -20,6 +20,8 @@ import {
   GENERAL_GEAR_CATALOG,
 } from "../../data/equipment";
 import { WIZARD_WEAPONS, WIZARD_TOOLKITS } from "./wizardPresets";
+import { SPECIALIZATIONS_DATA } from "../../data/specializations";
+import { SPEC_LEVEL1_OPTIONS } from "./SpecChoicesSection";
 import { Loader2, Check, Shield, Heart, Zap, Award, Swords, Sparkles, Dna } from "lucide-react";
 
 interface StepReviewProps {
@@ -78,6 +80,17 @@ export function StepReview({
   const gearNames = (state.selectedGear || []).map(
     (gId) => GENERAL_GEAR_CATALOG.find((g) => g.id === gId)?.name || gId
   );
+
+  const specDetails = SPECIALIZATIONS_DATA.find((s) => s.name === state.specialization);
+  const specChoiceOpt = SPEC_LEVEL1_OPTIONS[state.specialization]?.options.find(
+    (o) => o.name === state.level1Choice
+  );
+  const specFeatures = [
+    ...(specChoiceOpt ? [{ name: specChoiceOpt.name, desc: specChoiceOpt.desc, cost: specChoiceOpt.cost }] : []),
+    ...(specDetails?.level1Features || [])
+      .filter((f) => f.name.toLowerCase() !== (state.level1Choice || "").toLowerCase())
+      .map((f) => ({ name: f.name, desc: f.description })),
+  ];
 
   return (
     <div className="space-y-4">
@@ -262,6 +275,36 @@ export function StepReview({
                 </span>
               );
             })}
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-[#23272F]">
+          <span className="text-zinc-500 block text-[10px] uppercase font-bold mb-1.5">
+            Habilidades de Especialização & Talento (1º Nível)
+          </span>
+          <div className="space-y-1.5">
+            {specFeatures.map((feat) => (
+              <div key={feat.name} className="p-2 rounded-lg bg-[#0B0C0E] border border-[#23272F]">
+                <span className="font-semibold text-zinc-200 block text-[11px]">
+                  {feat.name}
+                  {"cost" in feat && feat.cost ? (
+                    <span className="ml-1.5 text-[10px] font-mono text-sky-400">({feat.cost})</span>
+                  ) : null}
+                </span>
+                <span className="text-[11px] text-zinc-400 leading-snug block">{feat.desc}</span>
+              </div>
+            ))}
+            {state.level1FeatName && (
+              <div className="p-2 rounded-lg bg-[#0B0C0E] border border-rose-500/30">
+                <span className="font-semibold text-rose-300 block text-[11px]">
+                  {state.level1FeatType === "aptidao" ? "Aptidão: " : "Talento: "}
+                  {state.level1FeatName}
+                </span>
+                {state.level1FeatDesc && (
+                  <span className="text-[11px] text-zinc-400 leading-snug block">{state.level1FeatDesc}</span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

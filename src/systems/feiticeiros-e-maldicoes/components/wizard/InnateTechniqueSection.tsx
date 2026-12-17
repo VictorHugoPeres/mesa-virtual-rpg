@@ -137,11 +137,11 @@ export function InnateTechniqueSection({
             Conceito & Funcionamento
           </label>
           <textarea
-            rows={2}
+            rows={4}
             placeholder="Como essa técnica funciona narrativamente e mecanicamente?"
             value={techniqueDesc}
             onChange={(e) => setTechniqueDesc(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-100 resize-none"
+            className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-100 resize-y"
           />
         </div>
       </div>
@@ -158,7 +158,7 @@ export function InnateTechniqueSection({
               onClick={() => setSpells([...spells, { name: `Feitiço ${spells.length + 1}`, level: 1, cost: isInato && spells.length === 2 ? 1 : 2, action: "Ação Padrão", range: "12m", description: "" }])}
               className="text-[11px] font-semibold text-rose-400 hover:text-white cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 inline mr-1" /> + Feitiço
+              <Plus className="w-3.5 h-3.5 inline mr-1" /> Feitiço
             </button>
           )}
         </div>

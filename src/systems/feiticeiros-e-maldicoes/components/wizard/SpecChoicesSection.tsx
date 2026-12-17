@@ -3,17 +3,18 @@
 import { AttributeKey, ATTRIBUTE_LABELS, Specialization } from "@/systems/feiticeiros-e-maldicoes";
 import { KeyRound, Swords } from "lucide-react";
 
-interface SpecChoiceOption {
+export interface SpecChoiceOption {
   id: string;
   name: string;
   desc: string;
+  cost?: string;
 }
 
-const SPEC_LEVEL1_OPTIONS: Record<Specialization, { title: string; options: SpecChoiceOption[] }> = {
+export const SPEC_LEVEL1_OPTIONS: Record<Specialization, { title: string; options: SpecChoiceOption[] }> = {
   Lutador: {
     title: "Foco de Manobra Inicial",
     options: [
-      { id: "sequencia", name: "Sequência de Golpes", desc: "Gasta 1 PE para desferir um golpe secundário imediato ao acertar." },
+      { id: "sequencia", name: "Sequência de Golpes", desc: "Gasta 1 PE para desferir um golpe secundário imediato ao acertar.", cost: "1 PE" },
       { id: "artes_marciais", name: "Pugilato Ágil", desc: "Ataques desarmados causam 1d6 e usa Destreza no lugar de Força." },
     ],
   },
@@ -44,8 +45,8 @@ const SPEC_LEVEL1_OPTIONS: Record<Specialization, { title: string; options: Spec
   Suporte: {
     title: "Doutrina de Auxílio",
     options: [
-      { id: "socorro", name: "Socorro Imediato", desc: "Como ação bônus, estabiliza aliados caídos ou concede PV temporários." },
-      { id: "campo", name: "Campo Protetor", desc: "Gasta 1 PE para conceder +2 na Defesa de um aliado próximo como reação." },
+      { id: "socorro", name: "Socorro Imediato", desc: "Como ação bônus, estabiliza aliados caídos ou concede 2d6 + Mod de PV temporários em alcance curto." },
+      { id: "campo", name: "Campo Protetor", desc: "Gasta 1 PE para conceder +2 na Defesa de um aliado próximo como reação.", cost: "1 PE" },
     ],
   },
   Restringido: {

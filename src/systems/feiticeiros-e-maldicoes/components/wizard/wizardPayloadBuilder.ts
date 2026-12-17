@@ -14,6 +14,8 @@ import {
 } from "@/systems/feiticeiros-e-maldicoes";
 import { WizardState } from "./wizardTypes";
 import { WIZARD_WEAPONS } from "./wizardPresets";
+import { SPECIALIZATIONS_DATA } from "../../data/specializations";
+import { SPEC_LEVEL1_OPTIONS } from "./SpecChoicesSection";
 import {
   WEAPONS_CATALOG,
   UNIFORMS_CATALOG,
@@ -95,15 +97,39 @@ export function buildCharacterSheet(state: WizardState): FMCharacterData {
     });
   }
 
+  // Escolha específica de 1º Nível da Especialização
+  const specChoices = SPEC_LEVEL1_OPTIONS[state.specialization]?.options || [];
   if (state.level1Choice) {
+    const chosenOpt = specChoices.find((o) => o.name === state.level1Choice);
     sheet.features.push({
       id: "feat-level1-spec",
       name: state.level1Choice,
       current: 1,
       max: 1,
-      cost: "-",
-      description: `Escolha de 1º Nível da Especialização ${state.specialization}.`,
+      cost: chosenOpt?.cost || "-",
+      description: chosenOpt?.desc || `Escolha de 1º Nível da Especialização ${state.specialization}.`,
     });
+  }
+
+  // Habilidades base de 1º Nível da Especialização
+  const specDetails = SPECIALIZATIONS_DATA.find((s) => s.name === state.specialization);
+  if (specDetails) {
+    for (const feat of specDetails.level1Features) {
+      const alreadyAdded = sheet.features.some(
+        (f) => f.name.toLowerCase() === feat.name.toLowerCase()
+      );
+      if (!alreadyAdded) {
+        const peMatch = feat.description.match(/(\d+)\s*PE/i);
+        sheet.features.push({
+          id: `feat-spec-${feat.name.toLowerCase().replace(/\s+/g, "-")}`,
+          name: feat.name,
+          current: 1,
+          max: 1,
+          cost: peMatch ? `${peMatch[1]} PE` : "-",
+          description: feat.description,
+        });
+      }
+    }
   }
 
   if (state.level1FeatName) {

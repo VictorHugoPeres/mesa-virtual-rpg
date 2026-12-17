@@ -163,7 +163,7 @@ export const SPECIALIZATIONS_DATA: SpecializationDetails[] = [
       {
         name: "Socorro Imediato",
         type: "acao",
-        description: "Como ação bônus, estabiliza aliados caídos ou restaura PV temporários em alcance curto.",
+        description: "Como ação bônus, estabiliza aliados caídos ou concede 2d6 + Mod de PV temporários em alcance curto.",
       },
       {
         name: "Campo Protetor",
