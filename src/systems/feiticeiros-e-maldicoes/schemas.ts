@@ -291,6 +291,36 @@ const RawFMCharacterDataSchema = z.object({
   invocations: z.array(InvocationSchema).default([]),
   trainings: z.record(z.string(), TrainingProgressSchema).default({}),
   interludeFocus: z.number().min(0).default(2).optional(),
+  classLevels: z.record(z.string(), z.number().int().min(1).max(20)).optional(),
+  talents: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().default(""),
+      })
+    )
+    .optional(),
+  learnedAptitudes: z
+    .array(
+      z.object({
+        name: z.string(),
+        category: z.string().default("Aura"),
+        description: z.string().default(""),
+      })
+    )
+    .optional(),
+  levelHistory: z
+    .array(
+      z.object({
+        level: z.number().int().min(1).max(20),
+        specialization: z.string(),
+        hpGained: z.number().default(0),
+        peGained: z.number().default(0),
+        isMulticlass: z.boolean().optional(),
+        summary: z.string().optional(),
+      })
+    )
+    .optional(),
   notes: z.string().default(""),
 });
 

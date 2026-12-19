@@ -12,3 +12,4 @@ export * from "./bestiary";
 export * from "./damageLevels";
 export * from "./trainingLines";
 export * from "./trainingEffects";
+export * from "./levelup";
