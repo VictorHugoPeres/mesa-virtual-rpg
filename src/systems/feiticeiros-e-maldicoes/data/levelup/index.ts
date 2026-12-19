@@ -18,3 +18,4 @@ export * from "./aptitudesCatalogA";
 export * from "./aptitudesCatalogB";
 export * from "./levelUpEngine";
 export * from "./applyLevelUp";
+export * from "./descriptions";

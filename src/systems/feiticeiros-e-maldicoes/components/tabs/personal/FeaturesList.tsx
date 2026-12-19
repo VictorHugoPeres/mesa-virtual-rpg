@@ -1,7 +1,8 @@
 "use client";
 
-import { FMCharacterData } from "@/systems/feiticeiros-e-maldicoes";
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { FMCharacterData, getFullDescriptionByName } from "@/systems/feiticeiros-e-maldicoes";
+import { Plus, Trash2, Info, ChevronDown, ChevronUp } from "lucide-react";
 
 interface FeaturesListProps {
   data: FMCharacterData;
@@ -9,6 +10,8 @@ interface FeaturesListProps {
 }
 
 export function FeaturesList({ data, onChange }: FeaturesListProps) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const toggleExpand = (key: string) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
   return (
     <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)]">
       <div className="flex items-center justify-between mb-4">
@@ -91,7 +94,7 @@ export function FeaturesList({ data, onChange }: FeaturesListProps) {
                 </button>
               </div>
               <textarea
-                rows={2}
+                rows={Math.min(10, Math.max(2, Math.ceil((feat.description?.length || 0) / 85)))}
                 placeholder="Descrição do efeito..."
                 value={feat.description}
                 onChange={(e) => {
@@ -102,10 +105,66 @@ export function FeaturesList({ data, onChange }: FeaturesListProps) {
                     return { ...prev, features };
                   });
                 }}
-                className="w-full text-xs p-2 rounded bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)] resize-none"
+                className="w-full text-xs p-2 rounded bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)] resize-y leading-relaxed"
               />
+              {(() => {
+                const official = getFullDescriptionByName(feat.name);
+                if (!official || (feat.description && feat.description.length >= official.length * 0.9)) {
+                  return null;
+                }
+                const key = `feat-${feat.id || idx}`;
+                const isOpen = !!expanded[key];
+                return (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(key)}
+                      className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Info className="w-3 h-3" />
+                      {isOpen ? "Ocultar texto completo v2.5" : "Ver texto completo v2.5"}
+                      {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </button>
+                    {isOpen && (
+                      <div className="p-2.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-[11px] text-zinc-300 whitespace-pre-line leading-relaxed">
+                        {official}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Talentos registrados via Subir de Nível */}
+      {data.talents && data.talents.length > 0 && (
+        <div className="mt-4 pt-4 border-t border-[#23272F] space-y-2.5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            Talentos ({data.talents.length})
+          </h4>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {data.talents.map((tal, idx) => {
+              const fullText = getFullDescriptionByName(tal.name) || tal.description;
+              return (
+                <div
+                  key={`${tal.name}-${idx}`}
+                  className="p-3 rounded-lg bg-[#0B0C0E] border border-[#23272F] space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-zinc-100">{tal.name}</span>
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                      Talento
+                    </span>
+                  </div>
+                  {fullText && (
+                    <p className="text-[11px] text-zinc-300 whitespace-pre-line leading-relaxed">{fullText}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

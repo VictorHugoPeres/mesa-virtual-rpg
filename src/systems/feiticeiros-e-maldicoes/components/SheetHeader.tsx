@@ -12,12 +12,14 @@ import {
   Loader2,
   AlertCircle,
   Moon,
+  ArrowUpCircle,
 } from "lucide-react";
 import { useDice } from "@/core/dice/DiceContext";
 import { useCompendium } from "@/core/compendium/CompendiumContext";
 import { ProjectionToolbar } from "@/core/projection/ProjectionToolbar";
 import { FMCharacterData, SPEC_TABLE, Specialization } from "@/systems/feiticeiros-e-maldicoes";
 import { RestModal } from "./RestModal";
+import { LevelUpModal } from "./levelup/LevelUpModal";
 import { BrandLogo } from "@/components/BrandLogo";
 
 interface SheetHeaderProps {
@@ -46,6 +48,7 @@ export function SheetHeader({
   const { openRoller, openHistory } = useDice();
   const { openCompendium } = useCompendium();
   const [isRestModalOpen, setIsRestModalOpen] = useState(false);
+  const [isLevelUpOpen, setIsLevelUpOpen] = useState(false);
 
   const totalDV = Math.max(data.hitDice?.total ?? 1, data.level ?? 1);
   const spentDV = data.hitDice?.spent ?? 0;
@@ -140,6 +143,20 @@ export function SheetHeader({
           <span>Compêndio</span>
         </button>
 
+        {onUpdateSheet && data.level < 20 && (
+          <button
+            type="button"
+            onClick={() => setIsLevelUpOpen(true)}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold
+                       bg-rose-600 hover:bg-rose-500 text-white
+                       transition-all cursor-pointer shadow-xs active:scale-95"
+            title="Abrir Assistente de Subir de Nível (v2.5)"
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5" />
+            <span>Subir de Nível</span>
+          </button>
+        )}
+
         {onUpdateSheet && (
           <button
             type="button"
@@ -201,6 +218,17 @@ export function SheetHeader({
           characterName={name}
           characterId={characterId}
           campaignId={campaignId}
+        />
+      )}
+
+      {onUpdateSheet && isLevelUpOpen && (
+        <LevelUpModal
+          isOpen={isLevelUpOpen}
+          onClose={() => setIsLevelUpOpen(false)}
+          characterId={characterId}
+          characterName={name}
+          data={data}
+          onApplied={(updated) => onUpdateSheet(() => updated)}
         />
       )}
     </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import { FMCharacterData, getModifier } from "@/systems/feiticeiros-e-maldicoes";
+import { useState } from "react";
+import { FMCharacterData, getModifier, getFullDescriptionByName } from "@/systems/feiticeiros-e-maldicoes";
 import { useDice } from "@/core/dice/DiceContext";
 import { useDialog } from "@/core/ui";
-import { Award, Zap, Dices, Heart } from "lucide-react";
+import { Award, Zap, Dices, Heart, ChevronDown, ChevronUp } from "lucide-react";
 
 interface MobileFeaturesSectionProps {
   sheet: FMCharacterData;
@@ -32,9 +33,13 @@ export function MobileFeaturesSection({
 }: MobileFeaturesSectionProps) {
   const { openRoller } = useDice();
   const { toast } = useDialog();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const toggleExpand = (key: string) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const features = sheet.features || [];
-  if (features.length === 0) return null;
+  const talents = sheet.talents || [];
+  const learnedAptitudes = sheet.learnedAptitudes || [];
+  if (features.length === 0 && talents.length === 0 && learnedAptitudes.length === 0) return null;
 
   const keyAttr = sheet.keyAttribute || sheet.cursedProfile?.techniqueAttribute || "SAB";
   const keyMod = getModifier(sheet.attributes?.[keyAttr] ?? 10);
@@ -145,13 +150,96 @@ export function MobileFeaturesSection({
                 </div>
               </div>
 
-              {feat.description && (
-                <p className="text-[11px] text-zinc-400 leading-relaxed">{feat.description}</p>
-              )}
+              {(() => {
+                const fullText = getFullDescriptionByName(feat.name) || feat.description;
+                if (!fullText) return null;
+                const key = `mfeat-${feat.id || idx}`;
+                const isLong = fullText.length > 220;
+                const isOpen = !!expanded[key];
+                return (
+                  <div className="space-y-1">
+                    <p
+                      className={`text-[11px] text-zinc-300 leading-relaxed whitespace-pre-line ${
+                        isLong && !isOpen ? "line-clamp-3" : ""
+                      }`}
+                    >
+                      {fullText}
+                    </p>
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(key)}
+                        className="text-[10px] font-semibold text-rose-400 flex items-center gap-1 cursor-pointer"
+                      >
+                        {isOpen ? "Recolher" : "Ver descrição completa"}
+                        {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
       </div>
+
+      {talents.length > 0 && (
+        <div className="space-y-2 pt-2">
+          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+            Talentos ({talents.length})
+          </span>
+          <div className="space-y-1.5">
+            {talents.map((tal, idx) => {
+              const fullText = getFullDescriptionByName(tal.name) || tal.description;
+              return (
+                <div
+                  key={`${tal.name}-${idx}`}
+                  className="p-3 rounded-xl bg-[#14161A] border border-[#23272F] space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-xs text-zinc-100">{tal.name}</h4>
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                      Talento
+                    </span>
+                  </div>
+                  {fullText && (
+                    <p className="text-[11px] text-zinc-300 whitespace-pre-line leading-relaxed">{fullText}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {learnedAptitudes.length > 0 && (
+        <div className="space-y-2 pt-2">
+          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+            Aptidões Aprendidas ({learnedAptitudes.length})
+          </span>
+          <div className="space-y-1.5">
+            {learnedAptitudes.map((apt, idx) => {
+              const fullText = getFullDescriptionByName(apt.name) || apt.description;
+              return (
+                <div
+                  key={`${apt.name}-${idx}`}
+                  className="p-3 rounded-xl bg-[#14161A] border border-[#23272F] space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-xs text-zinc-100">{apt.name}</h4>
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-300">
+                      {apt.category}
+                    </span>
+                  </div>
+                  {fullText && (
+                    <p className="text-[11px] text-zinc-300 whitespace-pre-line leading-relaxed">{fullText}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

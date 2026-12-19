@@ -2,6 +2,7 @@ import type { AttributeKey } from "../../constants";
 import { calcAttention, calcDefense, calcSpellDC, getModifier, getProficiencyBonus } from "../../formulas";
 import type { FMCharacterData } from "../../schemas";
 import { getEffectiveClassLevels, getLevelUpPlan } from "./levelUpEngine";
+import { getFullDescriptionByName } from "./descriptions";
 import type { AptitudeKey, LevelUpChoiceInput } from "./types";
 
 export interface ApplyLevelUpResult {
@@ -113,20 +114,18 @@ export function applyLevelUp(
     }
   }
 
-  // 7. Habilidade escolhida OU Talento
+  // 7. Habilidade escolhida OU Talento (salva sempre a descrição completa)
   if (input.chosenClassAbility) {
-    updated.features.push(
-      makeFeature(input.chosenClassAbility.name, input.chosenClassAbility.description, "cls")
-    );
+    const full = getFullDescriptionByName(input.chosenClassAbility.name) || input.chosenClassAbility.description;
+    updated.features.push(makeFeature(input.chosenClassAbility.name, full, "cls"));
   }
   if (input.chosenTalent) {
+    const full = getFullDescriptionByName(input.chosenTalent.name) || input.chosenTalent.description;
     updated.talents!.push({
       name: input.chosenTalent.name,
-      description: input.chosenTalent.description,
+      description: full,
     });
-    updated.features.push(
-      makeFeature(input.chosenTalent.name, input.chosenTalent.description, "tal")
-    );
+    updated.features.push(makeFeature(input.chosenTalent.name, full, "tal"));
   }
 
   // 8. Níveis de Aptidão (teto 5; excedente vira Aptidão gratuita p. 366)
@@ -147,15 +146,16 @@ export function applyLevelUp(
     }
   }
 
-  // 9. Aptidões Amaldiçoadas aprendidas
+  // 9. Aptidões Amaldiçoadas aprendidas (salva sempre a descrição completa)
   if (input.chosenAptitudes && input.chosenAptitudes.length > 0) {
     for (const apt of input.chosenAptitudes) {
+      const full = getFullDescriptionByName(apt.name) || apt.description;
       updated.learnedAptitudes!.push({
         name: apt.name,
         category: apt.category,
-        description: apt.description,
+        description: full,
       });
-      updated.features.push(makeFeature(apt.name, apt.description, "apt"));
+      updated.features.push(makeFeature(apt.name, full, "apt"));
     }
   }
 

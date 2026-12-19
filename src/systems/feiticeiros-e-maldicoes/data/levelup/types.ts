@@ -42,6 +42,7 @@ export interface SelectableClassAbility {
   minLevel: 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16;
   page: number;
   summary: string;
+  fullDescription?: string;
   prerequisites?: string;
   requirements?: RequirementCheck;
 }
@@ -66,6 +67,7 @@ export interface TalentCatalogEntry {
   category: "Geral" | "Origem";
   page: number;
   description: string;
+  fullDescription?: string;
   prerequisites?: string;
   requirements?: RequirementCheck;
   originTag?: string;
@@ -78,6 +80,7 @@ export interface AptitudeCatalogEntry {
   aptitudeKey: AptitudeKey;
   page: number;
   description: string;
+  fullDescription?: string;
   prerequisites?: string;
   requirements?: RequirementCheck;
 }

@@ -50,6 +50,9 @@ export function validateMulticlass(
   if (data.origin === "Corpo Amaldiçoado Mutante") {
     return { allowed: false, reason: "Corpo Amaldiçoado Mutante não pode realizar multiclasse." };
   }
+  if (data.origin === "Sem Técnica" && targetSpec === "Especialista em Técnica") {
+    return { allowed: false, reason: "Origem Sem Técnica não pode fazer multiclasse em Especialista em Técnica (p. 37)." };
+  }
 
   const prog = getClassProgression(targetSpec);
   const meetsAttr = prog.multiclassKeyAttrs.some(
@@ -233,7 +236,7 @@ export function getLevelUpPlan(
     isStamina: isRestricted,
     peKeyAttrHint:
       isNewMulticlassEntry && spec.addsAttributeToPE
-        ? "Se for nova classe com atributo chave no PE, considere somar o Mod. apenas uma vez."
+        ? "Na multiclasse (p. 47), não se soma o modificador de atributo no PE inicial da 2ª classe."
         : undefined,
     grantsAttributeIncrease: [4, 8, 12, 16, 20].includes(targetLevel),
     attributePointsToSpend: [4, 8, 12, 16, 20].includes(targetLevel) ? 2 : 0,

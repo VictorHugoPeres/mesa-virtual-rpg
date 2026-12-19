@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import {
   FMCharacterData,
   getSkillBonus,
@@ -21,7 +22,15 @@ import { MobileConsumablesSection } from "./MobileConsumablesSection";
 import { MobileFeaturesSection } from "./MobileFeaturesSection";
 import { MobileTrainingsSection } from "./MobileTrainingsSection";
 import { RestModal } from "@/systems/feiticeiros-e-maldicoes/components/RestModal";
-import { Heart, Activity, Sparkles, Swords, Moon, Zap } from "lucide-react";
+import { Heart, Activity, Sparkles, Swords, Moon, Zap, ArrowUpCircle } from "lucide-react";
+
+const DynamicLevelUpModal = dynamic(
+  () =>
+    import("@/systems/feiticeiros-e-maldicoes/components/levelup/LevelUpModal").then(
+      (mod) => mod.LevelUpModal
+    ),
+  { ssr: false }
+);
 
 interface MobileTabFichaProps {
   campaignId: string;
@@ -39,6 +48,7 @@ export function MobileTabFicha({
   const { openRoller } = useDice();
   const [sheet, setSheet] = useState<FMCharacterData>(initialSheet);
   const [isRestOpen, setIsRestOpen] = useState(false);
+  const [isLevelUpOpen, setIsLevelUpOpen] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const totalDV = Math.max(sheet.hitDice?.total ?? 1, sheet.level ?? 1);
@@ -175,13 +185,24 @@ export function MobileTabFicha({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsRestOpen(true)}
-            className="px-3 py-1.5 rounded-lg bg-[#1A1D24] hover:bg-[#23272F] border border-[#23272F] text-zinc-200 font-bold text-xs cursor-pointer flex items-center gap-1.5 transition-colors"
-          >
-            <Moon className="w-3.5 h-3.5" /> Descanso
-          </button>
+          <div className="flex items-center gap-1.5">
+            {sheet.level < 20 && (
+              <button
+                type="button"
+                onClick={() => setIsLevelUpOpen(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer flex items-center gap-1 transition-colors"
+              >
+                <ArrowUpCircle className="w-3.5 h-3.5" /> Subir Nível
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsRestOpen(true)}
+              className="px-2.5 py-1.5 rounded-lg bg-[#1A1D24] hover:bg-[#23272F] border border-[#23272F] text-zinc-200 font-bold text-xs cursor-pointer flex items-center gap-1 transition-colors"
+            >
+              <Moon className="w-3.5 h-3.5" /> Descanso
+            </button>
+          </div>
         </div>
       </div>
 
@@ -324,6 +345,17 @@ export function MobileTabFicha({
         characterId={characterId}
         campaignId={campaignId}
       />
+
+      {isLevelUpOpen && (
+        <DynamicLevelUpModal
+          isOpen={isLevelUpOpen}
+          onClose={() => setIsLevelUpOpen(false)}
+          characterId={characterId}
+          characterName={characterName}
+          data={sheet}
+          onApplied={(updated) => setSheet(updated)}
+        />
+      )}
     </div>
   );
 }
