@@ -12,6 +12,7 @@ import { TabInventory } from "./tabs/TabInventory";
 import { TabInvocations } from "./tabs/TabInvocations";
 import { TabTraining } from "./tabs/TabTraining";
 import { SheetHeader } from "./SheetHeader";
+import { PrintableSheet } from "./print/PrintableSheet";
 import {
   User,
   Sparkles,
@@ -148,21 +149,22 @@ export function SheetView({
   ];
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
-      {/* Barra Superior Modular */}
-      <SheetHeader
-        name={name}
-        setName={setName}
-        type={type}
-        avatarUrl={avatarUrl}
-        onAvatarChange={setAvatarUrl}
-        campaignId={campaignId}
-        characterId={characterId}
-        data={data}
-        saveStatus={saveStatus}
-        onManualSave={() => saveToDatabase(name, type, avatarUrl, data)}
-        onUpdateSheet={setData}
-      />
+    <>
+      <div className="print:hidden min-h-screen p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
+        {/* Barra Superior Modular */}
+        <SheetHeader
+          name={name}
+          setName={setName}
+          type={type}
+          avatarUrl={avatarUrl}
+          onAvatarChange={setAvatarUrl}
+          campaignId={campaignId}
+          characterId={characterId}
+          data={data}
+          saveStatus={saveStatus}
+          onManualSave={() => saveToDatabase(name, type, avatarUrl, data)}
+          onUpdateSheet={setData}
+        />
 
       {/* Navegação entre as 5 Abas */}
       <div className="flex overflow-x-auto gap-1 border-b border-[#23272F] pb-px">
@@ -223,6 +225,9 @@ export function SheetView({
           <TabTraining data={data} onChange={setData} />
         )}
       </div>
-    </div>
+      </div>
+
+      <PrintableSheet name={name} type={type} avatarUrl={avatarUrl} data={data} />
+    </>
   );
 }

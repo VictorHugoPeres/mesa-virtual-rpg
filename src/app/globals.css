@@ -61,38 +61,19 @@ body {
   background: rgba(255, 255, 255, 0.28);
 }
 
-/* Impressão / Exportação em PDF limpa e legível */
+/* Impressão / Exportação em PDF editorial A4 branco */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
 @media print {
   html,
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #18181b !important;
     color-scheme: light !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .print-hidden,
-  nav,
-  button.print-hidden {
-    display: none !important;
-  }
-
-  div,
-  section,
-  header,
-  table,
-  tr,
-  td,
-  th {
-    box-shadow: none !important;
-  }
-
-  input,
-  textarea,
-  select {
-    background: transparent !important;
-    color: #111827 !important;
-    border-color: #d1d5db !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }
