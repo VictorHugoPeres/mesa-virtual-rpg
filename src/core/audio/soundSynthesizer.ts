@@ -6,10 +6,12 @@
 class SoundSynthesizer {
   private ctx: AudioContext | null = null;
 
-  private getContext(): AudioContext | null {
+  public getContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }
@@ -48,7 +50,6 @@ class SoundSynthesizer {
         this.playSuspense(ctx, masterGain);
         break;
       default:
-        // Caso seja URL normal de áudio (MP3/OGG/WAV)
         this.playUrl(synthKey, volume);
         break;
     }
@@ -69,7 +70,6 @@ class SoundSynthesizer {
   }
 
   private playDomain(ctx: AudioContext, destination: GainNode) {
-    // Efeito de sino ressonante e coro místico de expansão de domínio
     const freqs = [220, 330, 440, 660, 880];
     freqs.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -165,3 +165,61 @@ class SoundSynthesizer {
 }
 
 export const soundSynth = new SoundSynthesizer();
+
+// ── Sons sutis de sistema (dados e turnos) ─────────────────
+
+function playTone(
+  ctx: AudioContext,
+  freq: number,
+  startOffset: number,
+  duration: number,
+  type: OscillatorType = "sine",
+  gainPeak = 0.08
+) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime + startOffset);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, ctx.currentTime + startOffset + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime + startOffset);
+  osc.stop(ctx.currentTime + startOffset + duration + 0.02);
+}
+
+/** Som curto de chocalho/clique de dado. */
+export function playDiceRollSound() {
+  const ctx = soundSynth.getContext();
+  if (!ctx) return;
+  [0, 0.045, 0.095, 0.15].forEach((offset, i) => {
+    playTone(ctx, [240, 310, 270, 350][i], offset, 0.04, "triangle", 0.055);
+  });
+}
+
+/** Acorde ascendente sutil e heroico para Crítico (20 Natural). */
+export function playCriticalSound() {
+  const ctx = soundSynth.getContext();
+  if (!ctx) return;
+  playTone(ctx, 523.25, 0, 0.25, "triangle", 0.08);
+  playTone(ctx, 659.25, 0.07, 0.28, "triangle", 0.08);
+  playTone(ctx, 783.99, 0.14, 0.35, "sine", 0.09);
+  playTone(ctx, 1046.5, 0.21, 0.48, "sine", 0.07);
+}
+
+/** Descida grave curta para Falha Crítica (1 Natural). */
+export function playFumbleSound() {
+  const ctx = soundSynth.getContext();
+  if (!ctx) return;
+  playTone(ctx, 220, 0, 0.18, "sawtooth", 0.045);
+  playTone(ctx, 165, 0.12, 0.32, "triangle", 0.06);
+}
+
+/** Sino suave de troca de turno na iniciativa. */
+export function playTurnChangeSound() {
+  const ctx = soundSynth.getContext();
+  if (!ctx) return;
+  playTone(ctx, 587.33, 0, 0.18, "sine", 0.06);
+  playTone(ctx, 880, 0.09, 0.28, "sine", 0.05);
+}

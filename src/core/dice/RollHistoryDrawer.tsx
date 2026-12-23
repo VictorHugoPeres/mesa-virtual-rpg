@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
-import { Portal } from "@/core/ui";
+import { Portal, useDialog } from "@/core/ui";
 import { useDice } from "./DiceContext";
-import { History, X, RefreshCw, Dices, Dice5, Sparkles, AlertTriangle, Filter } from "lucide-react";
+import { History, X, RefreshCw, Dices, Dice5, Sparkles, AlertTriangle, Filter, RotateCcw, Loader2 } from "lucide-react";
 
 interface RollLogItem {
   id: string;
@@ -19,7 +19,17 @@ interface RollLogItem {
   label: string | null;
   isCritical: boolean;
   isFumble: boolean;
+  effectMeta?: string | null;
   createdAt: string;
+}
+
+function parseEffectMeta(raw: string | null | undefined): { undone?: boolean; targetName?: string } | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 export function RollHistoryDrawer({ campaignId: propCampaignId }: { campaignId?: string }) {
@@ -28,10 +38,30 @@ export function RollHistoryDrawer({ campaignId: propCampaignId }: { campaignId?:
   const campaignId = propCampaignId || routeCampaignId;
 
   const { isHistoryOpen, closeHistory, historyVersion } = useDice();
+  const { toast } = useDialog();
   const [logs, setLogs] = useState<RollLogItem[]>([]);
   const [sessions, setSessions] = useState<{ id: string; sessionNumber: number; title: string; status: string }[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [undoingId, setUndoingId] = useState<string | null>(null);
+
+  async function handleUndoLog(logId: string) {
+    setUndoingId(logId);
+    try {
+      const res = await fetch(`/api/rolls/${logId}/undo`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Não foi possível desfazer.");
+        return;
+      }
+      toast.success(`Desfeito em ${data.targetName}! PV restaurado para ${data.prevHp}.`);
+      fetchLogs();
+    } catch {
+      toast.error("Erro ao desfazer efeito.");
+    } finally {
+      setUndoingId(null);
+    }
+  }
 
   const fetchSessions = useCallback(async () => {
     if (!campaignId) return;
@@ -210,9 +240,37 @@ export function RollHistoryDrawer({ campaignId: propCampaignId }: { campaignId?:
                     </div>
                   </div>
 
-                  <p className="text-[10px] text-[var(--text-muted)] text-right mt-1">
-                    {timeStr}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    {(() => {
+                      const meta = parseEffectMeta(log.effectMeta);
+                      if (!meta) return <span />;
+                      if (meta.undone) {
+                        return (
+                          <span className="text-[10px] text-zinc-500 italic">
+                            Efeito desfeito ({meta.targetName})
+                          </span>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleUndoLog(log.id)}
+                          disabled={undoingId === log.id}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-[10px] font-semibold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-50"
+                        >
+                          {undoingId === log.id ? (
+                            <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                          ) : (
+                            <RotateCcw className="w-2.5 h-2.5" />
+                          )}
+                          Desfazer ({meta.targetName})
+                        </button>
+                      );
+                    })()}
+                    <p className="text-[10px] text-[var(--text-muted)] text-right">
+                      {timeStr}
+                    </p>
+                  </div>
                 </div>
               );
             })

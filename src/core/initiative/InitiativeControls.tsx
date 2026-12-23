@@ -12,9 +12,12 @@ import {
   ArrowUpDown,
   Dices,
   RotateCcw,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { CombatState, CombatParticipant, EMPTY_COMBAT } from "./initiativeTypes";
 import { AddCombatantModal } from "./AddCombatantModal";
+import { useSystemSounds } from "@/core/audio/useSystemSounds";
 import { useDialog } from "@/core/ui";
 
 interface CampaignCharItem {
@@ -38,6 +41,7 @@ export function InitiativeControls({
   characters,
 }: InitiativeControlsProps) {
   const { confirm } = useDialog();
+  const { enabled: soundsEnabled, toggle: toggleSounds, playTurnChange } = useSystemSounds();
   const [showAddModal, setShowAddModal] = useState(false);
 
   function startOrPauseCombat() {
@@ -54,6 +58,7 @@ export function InitiativeControls({
     if (!combatState.participants.length) return;
     const nextIdx = (combatState.currentTurnIndex + 1) % combatState.participants.length;
     const newRound = nextIdx === 0 ? combatState.round + 1 : combatState.round;
+    playTurnChange();
     setCombatState({ ...combatState, currentTurnIndex: nextIdx, round: newRound, isActive: true });
   }
 
@@ -275,6 +280,20 @@ export function InitiativeControls({
               <span>TV OFF</span>
             </>
           )}
+        </button>
+
+        {/* Toggle Sons do Sistema */}
+        <button
+          type="button"
+          onClick={toggleSounds}
+          className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors cursor-pointer select-none active:scale-95 ${
+            soundsEnabled
+              ? "bg-[#14161A] border-[#23272F] text-zinc-200 hover:bg-[#1A1D24]"
+              : "bg-[#0B0C0E] border-[#23272F] text-zinc-600 hover:text-zinc-400"
+          }`}
+          title={soundsEnabled ? "Silenciar sons do sistema (dados/turnos)" : "Ativar sons do sistema (dados/turnos)"}
+        >
+          {soundsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
         </button>
 
         {/* Reset */}

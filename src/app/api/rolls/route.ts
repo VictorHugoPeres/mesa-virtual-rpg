@@ -120,9 +120,18 @@ export async function POST(req: Request) {
         : null;
 
     let effect: CombatEffectResult | null = null;
+    let savedLog = log;
     if (campaignId && effectInput && effectInput.amount > 0) {
       try {
         effect = await applyCombatEffect(String(campaignId), effectInput);
+        if (effect?.undoMeta) {
+          const metaJson = JSON.stringify(effect.undoMeta);
+          savedLog = await prisma.diceLog.update({
+            where: { id: log.id },
+            data: { effectMeta: metaJson },
+          });
+          effect = { ...effect, rollId: log.id };
+        }
       } catch (effErr) {
         console.warn("Erro ao aplicar efeito automático no combate:", effErr);
       }
@@ -190,7 +199,7 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json({ roll: log, effect }, { status: 201 });
+    return NextResponse.json({ roll: savedLog, effect }, { status: 201 });
   } catch (error) {
     console.error("Erro ao registrar rolagem:", error);
     return NextResponse.json(

@@ -15,6 +15,29 @@ export interface CombatEffectInput {
   mode?: CombatEffectMode;
 }
 
+export interface EffectUndoMeta {
+  prevHp: number;
+  prevTempHp: number;
+  maxHp: number;
+  targetId: string;
+  targetName: string;
+  characterId?: string | null;
+  isSelf: boolean;
+  kind: CombatEffectMode;
+  undone: boolean;
+  removedParticipant?: CombatParticipant;
+  removedIndex?: number;
+  invocation?: {
+    ownerCharacterId: string;
+    invocationId: string;
+    prevHpCurrent: number;
+    prevIsActive?: boolean;
+    prevStatus?: "DISMISSED" | "ACTIVE" | "EXORCISED";
+    prevFreeReturn?: boolean;
+    prevReturnsAtHalf?: boolean;
+  };
+}
+
 export interface CombatEffectResult {
   targetName: string;
   mode: CombatEffectMode;
@@ -25,6 +48,10 @@ export interface CombatEffectResult {
   maxHp: number;
   /** Shikigami/Marionete que caiu: dissipada (0 PV) ou exorcizada (dano excedente > PV máx.) */
   invocationStatus?: "dissipada" | "exorcizada";
+  /** Snapshot para ↶ Desfazer */
+  undoMeta?: EffectUndoMeta;
+  /** ID do DiceLog (preenchido em POST /api/rolls) */
+  rollId?: string;
 }
 
 interface HpState {
@@ -73,15 +100,18 @@ export async function applyCombatEffect(
     const char = await prisma.character.findUnique({ where: { id: charId }, select: { name: true } });
     if (!char) return null;
     let applied: ReturnType<typeof computeEffect> | null = null;
+    let prevHpState: HpState | null = null;
     await updateSheet(campaignId, charId, (sheet) => {
       const hp: HpState = { current: sheet.hp.current, max: sheet.hp.max, temp: sheet.hp.temp ?? 0 };
+      prevHpState = hp;
       applied = computeEffect(hp, amount, mode);
       sheet.hp.current = applied.next.current;
       sheet.hp.temp = applied.next.temp;
       return true;
     });
-    if (!applied) return null;
+    if (!applied || !prevHpState) return null;
     const res = applied as ReturnType<typeof computeEffect>;
+    const prev = prevHpState as HpState;
     return {
       targetName: char.name,
       mode,
@@ -89,6 +119,17 @@ export async function applyCombatEffect(
       absorbedByTemp: res.absorbed,
       newHp: res.next.current,
       maxHp: res.next.max,
+      undoMeta: {
+        prevHp: prev.current,
+        prevTempHp: prev.temp,
+        maxHp: prev.max,
+        targetId: input.targetId,
+        targetName: char.name,
+        characterId: charId,
+        isSelf: true,
+        kind: mode,
+        undone: false,
+      },
     };
   }
 
@@ -105,11 +146,13 @@ export async function applyCombatEffect(
 
   // PCs/NPCs com ficha: a ficha é a fonte da verdade para PV e PV temporários
   let hp: HpState = { current: target.currentHp, max: target.maxHp, temp: target.tempHp ?? 0 };
+  let prevHp: HpState = { ...hp };
   let result: ReturnType<typeof computeEffect> | null = null;
 
   if (target.characterId) {
     await updateSheet(campaignId, target.characterId, (sheet) => {
       hp = { current: sheet.hp.current, max: sheet.hp.max, temp: sheet.hp.temp ?? 0 };
+      prevHp = { ...hp };
       result = computeEffect(hp, amount, mode);
       sheet.hp.current = result.next.current;
       sheet.hp.temp = result.next.temp;
@@ -126,11 +169,21 @@ export async function applyCombatEffect(
     invocationStatus = overflow > hp.max ? "exorcizada" : "dissipada";
   }
 
+  let invocationUndo: EffectUndoMeta["invocation"];
   if (target.invocation) {
     const { ownerCharacterId, invocationId } = target.invocation;
     await updateSheet(campaignId, ownerCharacterId, (sheet) => {
       const inv = sheet.invocations.find((i) => i.id === invocationId);
       if (!inv) return false;
+      invocationUndo = {
+        ownerCharacterId,
+        invocationId,
+        prevHpCurrent: inv.hpCurrent,
+        prevIsActive: inv.isActive,
+        prevStatus: inv.status,
+        prevFreeReturn: inv.freeReturn,
+        prevReturnsAtHalf: inv.returnsAtHalf,
+      };
       inv.hpCurrent = next.current;
       if (invocationStatus) {
         inv.isActive = false;
@@ -146,6 +199,20 @@ export async function applyCombatEffect(
       return true;
     });
   }
+
+  const undoMeta: EffectUndoMeta = {
+    prevHp: prevHp.current,
+    prevTempHp: prevHp.temp,
+    maxHp: prevHp.max,
+    targetId: target.id,
+    targetName: target.name,
+    characterId: target.characterId ?? null,
+    isSelf: false,
+    kind: mode,
+    undone: false,
+    ...(invocationStatus ? { removedParticipant: { ...target }, removedIndex: idx } : {}),
+    ...(invocationUndo ? { invocation: invocationUndo } : {}),
+  };
 
   if (invocationStatus) {
     // Invocação sai de campo: remove do combate mantendo o turno atual coerente
@@ -166,5 +233,6 @@ export async function applyCombatEffect(
     newHp: next.current,
     maxHp: hp.max,
     invocationStatus,
+    undoMeta,
   };
 }

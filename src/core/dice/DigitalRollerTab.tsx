@@ -9,6 +9,7 @@ import { CombatTargetSelector } from "./CombatTargetSelector";
 import { RollKindSelector, EffectToggle, HealTempHpToggle } from "./RollKindSelector";
 import { AttackOutcome, AttackOutcomeBadge, EffectFeedback, DamageRollSummary } from "./RollOutcomePanel";
 import { submitRoll, effectModeForKind } from "./submitRoll";
+import { useSystemSounds } from "@/core/audio/useSystemSounds";
 import { Dices, Swords } from "lucide-react";
 
 interface DigitalRollerTabProps {
@@ -30,6 +31,7 @@ export function DigitalRollerTab({
   onSelectTargetId: onControlledTargetChange,
 }: DigitalRollerTabProps) {
   const { notifyRollSaved } = useDice();
+  const systemSounds = useSystemSounds();
   const { kind, setKind, outcome, setOutcome, effect, setEffect, error, setError, resetOutcome } =
     useRollerOutcomeState(request);
   const [formula, setFormula] = useState(() => buildInitialFormula(request));
@@ -98,6 +100,7 @@ export function DigitalRollerTab({
 
   async function handleRoll() {
     resetOutputs();
+    systemSounds.playDiceRoll();
     setIsSaving(true);
     try {
       const res = rollDigitalDice(formula, isEffectKind ? { doubleDice: critDamage } : { mode: rollMode, critMin });

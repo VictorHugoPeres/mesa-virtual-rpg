@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DiceRollEventData } from "../sync/syncTypes";
+import { useSystemSounds } from "../audio/useSystemSounds";
 import { Dices, Dice5, Sparkles, AlertTriangle } from "lucide-react";
 
 interface TelaoDiceBannerProps {
@@ -11,9 +12,14 @@ interface TelaoDiceBannerProps {
 
 export function TelaoDiceBanner({ roll, onDismiss }: TelaoDiceBannerProps) {
   const [progress, setProgress] = useState(100);
+  const { playCritical, playFumble, playDiceRoll } = useSystemSounds();
 
   useEffect(() => {
     if (!roll) return;
+
+    if (roll.isCritical) playCritical();
+    else if (roll.isFumble) playFumble();
+    else playDiceRoll();
 
     setProgress(100);
     const duration = 7000; // 7 segundos de exibição na TV
@@ -34,7 +40,7 @@ export function TelaoDiceBanner({ roll, onDismiss }: TelaoDiceBannerProps) {
       clearInterval(progressTimer);
       clearTimeout(dismissTimer);
     };
-  }, [roll, onDismiss]);
+  }, [roll, onDismiss, playCritical, playFumble, playDiceRoll]);
 
   if (!roll) return null;
 

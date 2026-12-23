@@ -12,6 +12,7 @@ export interface CombatEffectResult {
   newHp: number;
   maxHp: number;
   invocationStatus?: "dissipada" | "exorcizada";
+  rollId?: string;
 }
 
 export interface SubmitRollInput {

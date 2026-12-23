@@ -90,6 +90,7 @@ model DiceLog {
   label        String?  // Ex: "Atletismo", "Ataque — Espada Curta"
   isCritical   Boolean  @default(false)
   isFumble     Boolean  @default(false)
+  effectMeta   String?  // JSON com snapshot para ↶ Desfazer (prevHp, prevTempHp, alvo, invocação, undone)
   createdAt    DateTime @default(now())
 }
 

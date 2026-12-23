@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { RotateCcw, Loader2 } from "lucide-react";
+import { useDialog } from "@/core/ui";
 import { CombatEffectResult, describeEffect } from "./submitRoll";
 
 export interface AttackOutcome {
@@ -40,16 +43,53 @@ export function AttackOutcomeBadge({ outcome }: { outcome: AttackOutcome }) {
 
 /** Feedback do dano/cura realmente aplicado no alvo (resposta do servidor). */
 export function EffectFeedback({ effect }: { effect: CombatEffectResult }) {
+  const { toast } = useDialog();
+  const [undoing, setUndoing] = useState(false);
+  const [undone, setUndone] = useState(false);
   const isHeal = effect.mode !== "damage";
+
+  async function handleUndo() {
+    if (!effect.rollId || undoing || undone) return;
+    setUndoing(true);
+    try {
+      const res = await fetch(`/api/rolls/${effect.rollId}/undo`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Não foi possível desfazer.");
+        return;
+      }
+      setUndone(true);
+      toast.success(`Desfeito em ${data.targetName || effect.targetName}! PV restaurado para ${data.prevHp}.`);
+    } catch {
+      toast.error("Erro ao desfazer efeito.");
+    } finally {
+      setUndoing(false);
+    }
+  }
+
   return (
     <div
-      className={`mt-2 py-2 px-3 rounded-xl border text-xs font-bold ${
-        isHeal
+      className={`mt-2 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
+        undone
+          ? "bg-[#0B0C0E] border-[#23272F] text-zinc-400 line-through"
+          : isHeal
           ? "bg-emerald-950/60 border-emerald-500/50 text-emerald-300"
           : "bg-rose-950/60 border-rose-500/50 text-rose-300"
       }`}
     >
-      {describeEffect(effect)}
+      <span className="min-w-0">{describeEffect(effect)}</span>
+      {effect.rollId && !undone && (
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={undoing}
+          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-[10px] font-semibold text-zinc-200 cursor-pointer disabled:opacity-50 no-underline"
+          title="Desfazer este dano/cura/PV temporário"
+        >
+          {undoing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
+          Desfazer
+        </button>
+      )}
     </div>
   );
 }
