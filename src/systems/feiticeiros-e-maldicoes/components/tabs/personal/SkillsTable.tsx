@@ -11,6 +11,7 @@ import {
   calcAttention,
   AttributeKey,
 } from "@/systems/feiticeiros-e-maldicoes";
+import { formatCraftName, hasCraftInRecord } from "@/systems/feiticeiros-e-maldicoes/craftUtils";
 import { useDice } from "@/core/dice/DiceContext";
 import { useDialog } from "@/core/ui";
 import { Search, Plus, Trash2, Hammer } from "lucide-react";
@@ -58,10 +59,9 @@ export function SkillsTable({
   }
 
   function handleAddCraft() {
-    const craftName = `Ofício (${selectedCraft})`;
-    const altName = `Ofício: ${selectedCraft}`;
-    if (data.skills[craftName] || data.skills[altName]) {
-      toast.info(`Ofício (${selectedCraft}) já está na ficha`);
+    const craftName = formatCraftName(selectedCraft);
+    if (hasCraftInRecord(data.skills, selectedCraft)) {
+      toast.info(`${craftName} já está na ficha`);
       return;
     }
     onChange((prev) => {

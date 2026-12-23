@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Specialization, Origin, SKILLS_LIST, SkillDef, CRAFT_CATEGORIES, CraftCategory, AttributeKey, getModifier } from "@/systems/feiticeiros-e-maldicoes";
+import { formatCraftName, hasCraftInList } from "@/systems/feiticeiros-e-maldicoes/craftUtils";
 import { SavingThrowPicker } from "./SavingThrowPicker";
 import { AttributeSkillBonusSelector } from "./AttributeSkillBonusSelector";
 import { SkillItemCard } from "./SkillItemCard";
@@ -113,8 +114,8 @@ export function StepSkills({
   }
 
   function handleAddCraft() {
-    const craftName = `Ofício (${selectedCraftCategory})`;
-    if (craftSkills.includes(craftName) || trainedSkills.includes(craftName)) return;
+    const craftName = formatCraftName(selectedCraftCategory);
+    if (hasCraftInList(craftSkills, selectedCraftCategory) || hasCraftInList(trainedSkills, selectedCraftCategory)) return;
     setCraftSkills([...craftSkills, craftName]);
     if (!trainedSkills.includes(craftName) && remainingPicks > 0) {
       setTrainedSkills([...trainedSkills, craftName]);

@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { rollDigitalDice, RollResult, extractDiceFormula, parseCritMin, RollMode } from "./diceParser";
-import { RollRequest, RollKind, useDice, inferRollKind } from "./DiceContext";
+import { RollRequest, RollKind, useDice } from "./DiceContext";
+import { useRollerOutcomeState } from "./useRollerReset";
 import { useCombatTargets } from "./useCombatTargets";
 import { CombatTargetSelector } from "./CombatTargetSelector";
 import { RollKindSelector, EffectToggle, HealTempHpToggle } from "./RollKindSelector";
 import { AttackOutcome, AttackOutcomeBadge, EffectFeedback, DamageRollSummary } from "./RollOutcomePanel";
-import { submitRoll, effectModeForKind, CombatEffectResult } from "./submitRoll";
+import { submitRoll, effectModeForKind } from "./submitRoll";
 import { Dices, Swords } from "lucide-react";
 
 interface DigitalRollerTabProps {
@@ -29,7 +30,8 @@ export function DigitalRollerTab({
   onSelectTargetId: onControlledTargetChange,
 }: DigitalRollerTabProps) {
   const { notifyRollSaved } = useDice();
-  const [kind, setKind] = useState<RollKind>(() => inferRollKind(request));
+  const { kind, setKind, outcome, setOutcome, effect, setEffect, error, setError, resetOutcome } =
+    useRollerOutcomeState(request);
   const [formula, setFormula] = useState(() => buildInitialFormula(request));
   const [rollMode, setRollMode] = useState<RollMode>("normal");
   const [showOnTv, setShowOnTv] = useState(true);
@@ -38,10 +40,7 @@ export function DigitalRollerTab({
   const [autoDamage, setAutoDamage] = useState(true);
   const [critDamage, setCritDamage] = useState(false);
   const [result, setResult] = useState<RollResult | null>(null);
-  const [outcome, setOutcome] = useState<AttackOutcome | null>(null);
   const [damageRoll, setDamageRoll] = useState<RollResult | null>(null);
-  const [effect, setEffect] = useState<CombatEffectResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const { targets, selectedTargetId, setSelectedTargetId, selectedTarget } = useCombatTargets(
@@ -64,10 +63,8 @@ export function DigitalRollerTab({
 
   function resetOutputs() {
     setResult(null);
-    setOutcome(null);
     setDamageRoll(null);
-    setEffect(null);
-    setError(null);
+    resetOutcome();
   }
 
   function changeKind(next: RollKind) {

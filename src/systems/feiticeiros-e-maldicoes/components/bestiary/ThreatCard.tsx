@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useDice } from "@/core/dice/DiceContext";
+import { buildThreatAttackRequest, buildThreatDamageRequest } from "@/core/initiative/threatRollHelpers";
 import { useDialog } from "@/core/ui";
 import { FMCharacterData, parseCharacterData } from "../../schemas";
 import { ATTRIBUTE_KEYS } from "../../constants";
@@ -49,29 +50,29 @@ export function ThreatCard({
   }
 
   function handleAttackRoll(name: string, bonus: number, damageFormula?: string, critical?: string) {
-    openRoller({
-      label: `${threat.name} — ${name}`,
-      modifier: bonus,
-      defaultDice: "1d20",
-      linkedDamage: damageFormula?.trim() || undefined,
-      roller: threat.name,
-      characterId: threat.id,
-      campaignId,
-      kind: "attack",
-      critical,
-    });
+    openRoller(
+      buildThreatAttackRequest({
+        displayName: threat.name,
+        weaponName: name,
+        bonus,
+        damageFormula,
+        critical,
+        characterId: threat.id,
+        campaignId,
+      })
+    );
   }
 
   function handleDamageRoll(name: string, damageFormula: string) {
-    openRoller({
-      label: `${threat.name} — Dano (${name})`,
-      modifier: 0,
-      defaultDice: damageFormula || "1d6",
-      roller: threat.name,
-      characterId: threat.id,
-      campaignId,
-      kind: "damage",
-    });
+    openRoller(
+      buildThreatDamageRequest({
+        displayName: threat.name,
+        weaponName: name,
+        damageFormula,
+        characterId: threat.id,
+        campaignId,
+      })
+    );
   }
 
   async function handleDelete() {

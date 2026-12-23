@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { calculatePhysicalRoll, extractDiceFormula, parseCritMin, parseFormula } from "./diceParser";
-import { RollRequest, RollKind, useDice, inferRollKind } from "./DiceContext";
+import { RollRequest, RollKind, useDice } from "./DiceContext";
+import { useRollerOutcomeState } from "./useRollerReset";
 import { useCombatTargets } from "./useCombatTargets";
 import { CombatTargetSelector } from "./CombatTargetSelector";
 import { RollKindSelector, EffectToggle, HealTempHpToggle } from "./RollKindSelector";
 import { AttackOutcome, AttackOutcomeBadge, EffectFeedback } from "./RollOutcomePanel";
-import { submitRoll, effectModeForKind, CombatEffectResult } from "./submitRoll";
+import { submitRoll, effectModeForKind } from "./submitRoll";
 import { Dice5, Swords } from "lucide-react";
 
 interface PhysicalInputTabProps {
@@ -31,7 +32,8 @@ export function PhysicalInputTab({
   onSelectTargetId: onControlledTargetChange,
 }: PhysicalInputTabProps) {
   const { notifyRollSaved } = useDice();
-  const [kind, setKind] = useState<RollKind>(() => inferRollKind(request));
+  const { kind, setKind, outcome, setOutcome, effect, setEffect, error, setError, resetOutcome } =
+    useRollerOutcomeState(request);
   const [effectFormula, setEffectFormula] = useState<string>(() => request?.defaultDice || "");
   const [physicalValue, setPhysicalValue] = useState("");
   const [showOnTv, setShowOnTv] = useState(true);
@@ -39,9 +41,6 @@ export function PhysicalInputTab({
   const [healAsTemp, setHealAsTemp] = useState(() => Boolean(request?.healAsTemp));
   const [critDamage, setCritDamage] = useState(false);
   const [submitted, setSubmitted] = useState<ReturnType<typeof calculatePhysicalRoll> | null>(null);
-  const [outcome, setOutcome] = useState<AttackOutcome | null>(null);
-  const [effect, setEffect] = useState<CombatEffectResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const { targets, selectedTargetId, setSelectedTargetId, selectedTarget } = useCombatTargets(
@@ -66,9 +65,7 @@ export function PhysicalInputTab({
 
   function resetOutputs() {
     setSubmitted(null);
-    setOutcome(null);
-    setEffect(null);
-    setError(null);
+    resetOutcome();
   }
 
   function changeKind(next: RollKind) {

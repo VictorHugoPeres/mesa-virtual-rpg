@@ -8,6 +8,7 @@ import { useDice } from "@/core/dice/DiceContext";
 import { FMCharacterData, parseCharacterData } from "@/systems/feiticeiros-e-maldicoes/schemas";
 import { ATTRIBUTE_KEYS } from "@/systems/feiticeiros-e-maldicoes/constants";
 import { getModifier } from "@/systems/feiticeiros-e-maldicoes/formulas";
+import { buildThreatAttackRequest, buildThreatDamageRequest } from "./threatRollHelpers";
 
 interface CampaignCharItem {
   id: string;
@@ -68,29 +69,15 @@ export function ThreatCombatDrawer({
   const displayName = participantName || character?.name || "Ameaça";
 
   function handleAttackRoll(weaponName: string, bonus: number, damageFormula?: string, critical?: string) {
-    openRoller({
-      label: `${displayName} — ${weaponName} (Ataque)`,
-      modifier: bonus,
-      defaultDice: "1d20",
-      roller: displayName,
-      characterId,
-      campaignId,
-      linkedDamage: damageFormula?.trim() || undefined,
-      kind: "attack",
-      critical,
-    });
+    openRoller(
+      buildThreatAttackRequest({ displayName, weaponName, bonus, damageFormula, critical, characterId, campaignId })
+    );
   }
 
   function handleDamageRoll(weaponName: string, damageFormula: string) {
-    openRoller({
-      label: `${displayName} — Dano (${weaponName})`,
-      modifier: 0,
-      defaultDice: damageFormula || "1d6",
-      roller: displayName,
-      characterId,
-      campaignId,
-      kind: "damage",
-    });
+    openRoller(
+      buildThreatDamageRequest({ displayName, weaponName, damageFormula, characterId, campaignId })
+    );
   }
 
   return (

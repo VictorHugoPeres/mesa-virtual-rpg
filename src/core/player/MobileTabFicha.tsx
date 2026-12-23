@@ -4,25 +4,23 @@ import { useState, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import {
   FMCharacterData,
-  getSkillBonus,
   getSoulState,
-  SKILLS_LIST,
-  SkillDef,
   SPEC_TABLE,
   Specialization,
 } from "@/systems/feiticeiros-e-maldicoes";
-import { useDice } from "@/core/dice/DiceContext";
 import { useCampaignSync } from "@/core/sync/useCampaignSync";
 import { SyncEvent } from "@/core/sync/syncTypes";
 import { MobileResourceBar } from "./MobileResourceBar";
 import { MobileAttributesGrid } from "./MobileAttributesGrid";
+import { MobileWeaponsSection } from "./MobileWeaponsSection";
+import { MobileSkillsSection } from "./MobileSkillsSection";
 import { MobileSpellsSection } from "./MobileSpellsSection";
 import { MobileInvocationsSection } from "./MobileInvocationsSection";
 import { MobileConsumablesSection } from "./MobileConsumablesSection";
 import { MobileFeaturesSection } from "./MobileFeaturesSection";
 import { MobileTrainingsSection } from "./MobileTrainingsSection";
 import { RestModal } from "@/systems/feiticeiros-e-maldicoes/components/RestModal";
-import { Heart, Activity, Sparkles, Swords, Moon, Zap, ArrowUpCircle } from "lucide-react";
+import { Heart, Activity, Sparkles, Moon, Zap, ArrowUpCircle } from "lucide-react";
 
 const DynamicLevelUpModal = dynamic(
   () =>
@@ -45,7 +43,6 @@ export function MobileTabFicha({
   characterName,
   initialSheet,
 }: MobileTabFichaProps) {
-  const { openRoller } = useDice();
   const [sheet, setSheet] = useState<FMCharacterData>(initialSheet);
   const [isRestOpen, setIsRestOpen] = useState(false);
   const [isLevelUpOpen, setIsLevelUpOpen] = useState(false);
@@ -101,21 +98,6 @@ export function MobileTabFicha({
 
   const isRestringido = sheet.origin === "Restringido" || sheet.specialization === "Restringido";
   const soul = getSoulState(sheet.integrity.current, sheet.integrity.max);
-
-  // Perícias treinadas + subcategorias de Ofício configuradas
-  const customCrafts = Object.keys(sheet.skills || {})
-    .filter((k) => (k.startsWith("Ofício:") || k.startsWith("Ofício (")) && sheet.skills[k]?.trained && !SKILLS_LIST.some((s) => s.name === k))
-    .map((name) => ({
-      name,
-      attribute: "INT" as const,
-      requiresTraining: true,
-      isSavingThrow: false,
-    }));
-
-  const trainedList = [
-    ...SKILLS_LIST.filter((s: SkillDef) => sheet.skills[s.name]?.trained),
-    ...customCrafts,
-  ];
 
   const getSoulBadgeClass = () => {
     switch (soul.state) {
@@ -215,54 +197,12 @@ export function MobileTabFicha({
       />
 
       {/* 3. Armas & Ataques v2.5 */}
-      {sheet.weapons?.length > 0 && (
-        <div className="space-y-2">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Swords className="w-3.5 h-3.5 text-blue-400" /> Armas & Ataques
-          </span>
-          <div className="space-y-2">
-            {sheet.weapons.map((wpn, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-xl bg-[#14161A] border border-[#23272F] flex items-center justify-between"
-              >
-                <div>
-                  <h4 className="font-bold text-xs text-zinc-100">{wpn.name}</h4>
-                  <p className="text-[11px] text-zinc-400">
-                    Dano: {wpn.damage} ({wpn.damageType}) • Crit: {wpn.critical}
-                  </p>
-                </div>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openRoller({
-                      label: `Ataque: ${wpn.name}`,
-                      modifier: wpn.attackBonus ?? 0,
-                      defaultDice: "1d20",
-                      roller: characterName,
-                      characterId,
-                      campaignId,
-                      linkedDamage: wpn.damage?.trim() || undefined,
-                      kind: "attack",
-                      critical: wpn.critical,
-                    })}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer transition-colors"
-                  >
-                    Ataque (+{wpn.attackBonus})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openRoller({ label: `Dano: ${wpn.name}`, modifier: 0, defaultDice: wpn.damage || "1d6", roller: characterName, characterId, campaignId, kind: "damage" })}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#1A1D24] hover:bg-[#23272F] border border-[#23272F] text-rose-300 font-bold text-[11px] cursor-pointer transition-colors"
-                  >
-                    Dano
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <MobileWeaponsSection
+        sheet={sheet}
+        characterName={characterName}
+        characterId={characterId}
+        campaignId={campaignId}
+      />
 
       {/* 4. Feitiços & Técnicas (Gasto de PE Interativo) */}
       <MobileSpellsSection
@@ -301,40 +241,12 @@ export function MobileTabFicha({
       <MobileTrainingsSection sheet={sheet} />
 
       {/* 5. Perícias e TRs Treinados (Toque para Rolar) */}
-      <div className="space-y-2">
-        <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
-          Perícias & TRs Treinados ({trainedList.length})
-        </span>
-        {trainedList.length === 0 ? (
-          <p className="text-xs text-zinc-500 italic p-3 rounded-xl bg-[#14161A] border border-[#23272F]">
-            Nenhuma perícia ou TR marcado como treinado na ficha.
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {trainedList.map((skill) => {
-              const attrVal = sheet.attributes[skill.attribute] ?? 10;
-              const skillData = sheet.skills[skill.name];
-              const bonus = getSkillBonus(attrVal, sheet.level, skillData?.trained ?? false, skillData?.expert ?? false, skillData?.otherBonus ?? 0, { attributeKey: skill.attribute, origin: sheet.origin });
-              const bonusStr = bonus >= 0 ? `+${bonus}` : `${bonus}`;
-
-              return (
-                <button
-                  key={skill.name}
-                  type="button"
-                  onClick={() => openRoller({ label: `Perícia: ${skill.name} (${skill.attribute})`, modifier: bonus, defaultDice: "1d20", roller: characterName, characterId, campaignId })}
-                  className="p-2.5 rounded-xl bg-[#14161A] border border-[#23272F] hover:border-zinc-500 text-left flex items-center justify-between cursor-pointer transition-colors shadow-xs"
-                >
-                  <div className="truncate mr-1">
-                    <span className="font-semibold block truncate text-zinc-200">{skill.name}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">{skill.attribute}</span>
-                  </div>
-                  <span className="text-xs font-bold text-emerald-400">{bonusStr}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <MobileSkillsSection
+        sheet={sheet}
+        characterName={characterName}
+        characterId={characterId}
+        campaignId={campaignId}
+      />
 
       <RestModal
         isOpen={isRestOpen}
