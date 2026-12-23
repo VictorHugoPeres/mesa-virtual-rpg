@@ -79,7 +79,7 @@ export function CustomCombatantTab({ onAddParticipant, onClose }: CustomCombatan
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-[var(--text-secondary)] font-medium mb-1">Defesa / CA</label>
+          <label className="block text-[var(--text-secondary)] font-medium mb-1">Defesa</label>
           <input
             type="number"
             value={customDefense}

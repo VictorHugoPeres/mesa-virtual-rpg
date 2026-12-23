@@ -178,7 +178,7 @@ export function StepReview({
 
         <div className="p-3 rounded-xl bg-[#14161A] border border-[#23272F]">
           <span className="text-[10px] text-zinc-400 uppercase font-bold flex items-center gap-1 mb-1">
-            <Shield className="w-3.5 h-3.5 text-zinc-300" /> Defesa (CA)
+            <Shield className="w-3.5 h-3.5 text-zinc-300" /> Defesa
           </span>
           <span className="text-base font-bold text-zinc-100">{totalDefense}</span>
           <span className="text-[10px] text-zinc-500 block font-mono" title="10 + DES + ⌊N/2⌋ + Uniforme + Escudo">

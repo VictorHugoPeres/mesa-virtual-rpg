@@ -19,7 +19,7 @@ interface CampaignCardProps {
 
 export function CampaignCard({ campaign }: CampaignCardProps) {
   const router = useRouter();
-  const { confirm } = useDialog();
+  const { confirm, toast } = useDialog();
   const [isDeleting, setIsDeleting] = useState(false);
 
   const systemLabel =
@@ -47,7 +47,7 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
       if (res.ok) {
         router.refresh();
       } else {
-        alert("Falha ao excluir a campanha. Tente novamente.");
+        toast.error("Falha ao excluir a campanha. Tente novamente.");
         setIsDeleting(false);
       }
     } catch (err) {

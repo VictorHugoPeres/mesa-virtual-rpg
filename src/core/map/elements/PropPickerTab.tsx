@@ -26,13 +26,9 @@ export function PropPickerTab({
   const [customShape, setCustomShape] = useState<"rect" | "circle">("rect");
   const [showGallery, setShowGallery] = useState(false);
 
-  function genId() {
-    return generateId("prop");
-  }
-
   function handleAddPresetProp(preset: PresetProp) {
     const newElement: MapElement = {
-      id: genId(),
+      id: generateId("prop"),
       type: "PROP",
       name: preset.name,
       widthCells: preset.widthCells,
@@ -54,7 +50,7 @@ export function PropPickerTab({
     if (!customName.trim()) return;
 
     const newElement: MapElement = {
-      id: genId(),
+      id: generateId("prop"),
       type: "PROP",
       name: customName.trim(),
       imageUrl: customUrl.trim() || undefined,

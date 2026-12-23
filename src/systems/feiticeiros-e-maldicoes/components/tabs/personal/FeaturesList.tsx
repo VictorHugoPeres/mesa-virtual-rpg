@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FMCharacterData, getFullDescriptionByName } from "@/systems/feiticeiros-e-maldicoes";
+import { generateId } from "@/lib/id";
 import { Plus, Trash2, Info, ChevronDown, ChevronUp } from "lucide-react";
 
 interface FeaturesListProps {
@@ -25,7 +26,7 @@ export function FeaturesList({ data, onChange }: FeaturesListProps) {
               features: [
                 ...prev.features,
                 {
-                  id: Math.random().toString(36).substring(2, 9),
+                  id: generateId("feat"),
                   name: "Nova Característica",
                   current: 0,
                   max: 0,

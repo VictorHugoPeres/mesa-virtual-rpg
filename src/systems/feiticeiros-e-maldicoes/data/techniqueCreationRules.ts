@@ -1,6 +1,6 @@
 /**
  * Regras e tabelas oficiais para criação guiada de Técnicas e Feitiços
- * F&M v2.0 / v2.5 (Livro Base, Enciclopédia Amaldiçoada e Grimório 2.5)
+ * F&M v2.5 (Livro Base, Enciclopédia Amaldiçoada e Grimório 2.5)
  */
 
 export type SpellLevel = 0 | 1 | 2 | 3 | 4 | 5;

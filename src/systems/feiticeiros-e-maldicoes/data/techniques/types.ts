@@ -1,6 +1,6 @@
 /**
  * Tipagens para o Catálogo de Técnicas e Feitiços Prontos
- * F&M v2.0 / Enciclopédia Amaldiçoada
+ * F&M v2.5 / Enciclopédia Amaldiçoada
  */
 
 import { AttributeKey } from "../../constants";

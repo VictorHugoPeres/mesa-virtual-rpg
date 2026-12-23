@@ -65,7 +65,7 @@ export function GuidedSpellBuilderModal({
     else if (spellType === "DANO_TR") base = rule.maxDamageSave;
     else if (spellType === "AREA_TR") base = rule.maxAreaDamage;
     else if (spellType === "CURA") base = rule.maxHealingSingle;
-    else if (spellType === "BUFF_DEFESA") return `+${rule.maxBuffACImmediate} CA / RD`;
+    else if (spellType === "BUFF_DEFESA") return `+${rule.maxBuffACImmediate} Defesa / RD`;
     else return "Efeito Utilitário";
 
     if (condition) {
@@ -210,13 +210,13 @@ export function GuidedSpellBuilderModal({
                 onChange={(e) => setSpellType(e.target.value as any)}
                 className="w-full text-xs px-3 py-2 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-default)] text-white focus:outline-none focus:border-purple-500"
               >
-                <option value="DANO_ATAQUE">Dano em 1 Alvo (Teste de Ataque vs CA)</option>
+                <option value="DANO_ATAQUE">Dano em 1 Alvo (Teste de Ataque vs Defesa)</option>
                 <option value="DANO_TR">Dano em 1 Alvo (Teste de Resistência do Alvo)</option>
                 <option value="AREA_TR" disabled={level === 0}>
                   Dano em Área / Múltiplos Alvos (TR) {level === 0 ? "— Bloqueado no Nível 0" : ""}
                 </option>
                 <option value="CURA">Cura de PV / Regeneração</option>
-                <option value="BUFF_DEFESA">Defensivo (Aumento de CA / Redução de Dano)</option>
+                <option value="BUFF_DEFESA">Defensivo (Aumento de Defesa / Redução de Dano)</option>
                 <option value="UTILIDADE">Utilidade / Mobilidade / Barreira</option>
               </select>
             </div>

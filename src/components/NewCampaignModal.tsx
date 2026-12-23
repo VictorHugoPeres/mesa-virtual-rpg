@@ -103,7 +103,7 @@ export function NewCampaignModal() {
                              text-[var(--text-primary)] focus:outline-none focus:border-red-500"
                 >
                   <option value="feiticeiros-e-maldicoes">
-                    Feiticeiros e Maldições (F&M v2.0)
+                    Feiticeiros e Maldições (F&M v2.5)
                   </option>
                 </select>
               </div>

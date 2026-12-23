@@ -48,10 +48,6 @@ export function TokenPickerTab({
     fetchChars();
   }, [campaignId]);
 
-  function genId() {
-    return generateId("token");
-  }
-
   function handleAddCharacterToken(char: CampaignCharItem) {
     const isThreat = char.type === "THREAT";
     let hp = isThreat ? 30 : 20;
@@ -62,7 +58,7 @@ export function TokenPickerTab({
     } catch {}
 
     const newElement: MapElement = {
-      id: genId(),
+      id: generateId("token"),
       type: "TOKEN",
       name: char.name,
       characterId: char.id,

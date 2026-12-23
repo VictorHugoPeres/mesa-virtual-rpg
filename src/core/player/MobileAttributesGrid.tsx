@@ -31,7 +31,7 @@ export function MobileAttributesGrid({
       {/* 4 Estatísticas Principais v2.5 */}
       <div className="grid grid-cols-4 gap-2 text-center text-xs">
         <div className="p-2 rounded-xl bg-[#14161A] border border-[#23272F]">
-          <span className="text-[10px] text-zinc-400 font-bold block">Defesa (CA)</span>
+          <span className="text-[10px] text-zinc-400 font-bold block">Defesa</span>
           <span className="text-base font-black text-zinc-100">{def}</span>
         </div>
         <button

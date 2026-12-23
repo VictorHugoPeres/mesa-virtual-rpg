@@ -28,7 +28,7 @@ export const INICIANTES_ENTRIES: CompendiumEntry[] = [
       "SAB (Sabedoria): Percepção dos arredores, intuição para sentir mentiras, primeiros socorros e força de vontade.",
       "PRE (Presença): Força da personalidade, intimidação, persuasão, encenação e liderança de aliados.",
       "Modificador: Valor 10 é neutro (+0). A cada 2 pontos acima ou abaixo, o bônus muda em +1 ou -1 (ex: 14 = +2, 16 = +3).",
-      "Perícias Treinadas (Mt.): Ao treinar uma perícia, você soma seu Bônus de Maestria (+2 no nível 1) aos seus testes.",
+      "Perícias Treinadas (Mt.): Ao treinar uma perícia, você soma ⌊Nível/2⌋ + Bônus de Treinamento (BT, +2 no nível 1) aos seus testes.",
     ],
   },
   {
@@ -67,7 +67,7 @@ export const INICIANTES_ENTRIES: CompendiumEntry[] = [
       "Feitiços (Liberações): As formas práticas de manifestar sua técnica gastando Pontos de Energia Amaldiçoada (PE).",
       "Jogada de Acerto de Técnica: Feitiços de arremesso ou impacto rolam 1d20 + Maestria + Modificador de Atributo contra a Defesa do alvo.",
       "Classe de Dificuldade (CD): Feitiços que impõem efeitos na área ou na mente forçam os alvos a rolar um Teste de Resistência.",
-      "Fórmula da sua CD: 8 + Bônus de Maestria (+2 no nível 1) + Modificador do Atributo da sua Técnica (INT, SAB ou CAR).",
+      "Fórmula da sua CD: 10 + ⌊Nível/2⌋ + BT (+2 no nível 1) + Modificador do Atributo da sua Técnica (INT, SAB ou PRE).",
     ],
   },
 ];

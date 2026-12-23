@@ -170,11 +170,11 @@ export function ResourceBars({ data, onChange }: ResourceBarsProps) {
         }
       />
 
-      {/* 4. Defesa / Classe de Armadura (CA) v2.5 */}
+      {/* 4. Defesa v2.5 */}
       <div className="p-4 rounded-xl bg-[#14161A] border border-[#23272F]">
         <div className="flex items-center justify-between mb-2">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-300">
-            <Shield className="w-4 h-4 text-zinc-400" /> Defesa (CA)
+            <Shield className="w-4 h-4 text-zinc-400" /> Defesa
           </span>
           <span className="text-2xl font-bold text-zinc-100">
             {calcDefense(data)}

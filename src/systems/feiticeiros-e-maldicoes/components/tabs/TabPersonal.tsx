@@ -29,7 +29,7 @@ export function TabPersonal({
       {/* 1. Cabeçalho (Nível, Grau, Especialização, Origem) */}
       <PersonalHeader data={data} onChange={onChange} />
 
-      {/* 2. Barras de Recursos (PV, PE, Integridade, CA) */}
+      {/* 2. Barras de Recursos (PV, PE, Integridade, Defesa) */}
       <ResourceBars data={data} onChange={onChange} />
 
       {/* 3. Derivados & Testes de Morte (Atenção, Iniciativa, Movimento, Portas da Morte) */}
