@@ -125,12 +125,27 @@ export function ParticipantRow({
                   }`}
                   title="Abrir ficha e ataques da ameaça"
                 >
-                  <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  {participant.avatarUrl ? (
+                    <img
+                      src={participant.avatarUrl}
+                      alt={participant.name}
+                      className="w-5 h-5 rounded-full object-cover border border-[#23272F] shrink-0"
+                    />
+                  ) : (
+                    <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  )}
                   <span className="truncate">{participant.name}</span>
                 </button>
               ) : (
-                <span className={`text-sm font-semibold truncate ${isDead ? "line-through text-rose-400" : "text-zinc-100"}`}>
-                  {participant.name}
+                <span className={`inline-flex items-center gap-1.5 text-sm font-semibold truncate ${isDead ? "line-through text-rose-400" : "text-zinc-100"}`}>
+                  {participant.avatarUrl && (
+                    <img
+                      src={participant.avatarUrl}
+                      alt={participant.name}
+                      className="w-5 h-5 rounded-full object-cover border border-[#23272F] shrink-0"
+                    />
+                  )}
+                  <span className="truncate">{participant.name}</span>
                 </span>
               )}
 

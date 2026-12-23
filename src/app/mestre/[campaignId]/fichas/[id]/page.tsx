@@ -28,6 +28,7 @@ export default async function CharacterSheetPage({
       campaignId={campaignId}
       initialName={character.name}
       initialType={character.type}
+      initialAvatarUrl={character.avatarUrl}
       initialDataRaw={character.data}
     />
   );

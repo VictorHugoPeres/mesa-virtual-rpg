@@ -22,6 +22,7 @@ export interface CombatParticipant {
   defense: number;
   conditions: string[];
   isVisible: boolean;       // visível no telão?
+  avatarUrl?: string | null;
   notes?: string;
 }
 
@@ -83,6 +84,7 @@ export function combatToTvData(state: CombatState): InitiativeDisplayData {
       hpPercent: p.type === "PC" ? Math.max(0, Math.round((p.currentHp / p.maxHp) * 100)) : undefined,
       healthStatus: getHealthStatus(p.currentHp, p.maxHp),
       conditions: p.conditions,
+      avatarUrl: p.avatarUrl ?? null,
       isCurrentTurn: false, // será marcado abaixo
     }));
 

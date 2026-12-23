@@ -25,6 +25,7 @@ interface SheetViewProps {
   campaignId: string;
   initialName: string;
   initialType: string;
+  initialAvatarUrl?: string | null;
   initialDataRaw: string;
 }
 
@@ -35,10 +36,12 @@ export function SheetView({
   campaignId,
   initialName,
   initialType,
+  initialAvatarUrl = null,
   initialDataRaw,
 }: SheetViewProps) {
   const [name, setName] = useState(initialName);
   const [type, setType] = useState(initialType);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl);
   const [data, setData] = useState<FMCharacterData>(() =>
     parseCharacterData(initialDataRaw)
   );
@@ -69,7 +72,7 @@ export function SheetView({
   });
 
   const saveToDatabase = useCallback(
-    async (charName: string, charType: string, charData: FMCharacterData) => {
+    async (charName: string, charType: string, charAvatarUrl: string | null, charData: FMCharacterData) => {
       setSaveStatus("saving");
       try {
         const res = await fetch(`/api/characters/${characterId}`, {
@@ -78,6 +81,7 @@ export function SheetView({
           body: JSON.stringify({
             name: charName,
             type: charType,
+            avatarUrl: charAvatarUrl,
             data: charData,
           }),
         });
@@ -107,13 +111,13 @@ export function SheetView({
     if (timerRef.current) clearTimeout(timerRef.current);
 
     timerRef.current = setTimeout(() => {
-      saveToDatabase(name, type, data);
+      saveToDatabase(name, type, avatarUrl, data);
     }, 700);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [name, type, data, saveToDatabase]);
+  }, [name, type, avatarUrl, data, saveToDatabase]);
 
   const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
     {
@@ -150,11 +154,13 @@ export function SheetView({
         name={name}
         setName={setName}
         type={type}
+        avatarUrl={avatarUrl}
+        onAvatarChange={setAvatarUrl}
         campaignId={campaignId}
         characterId={characterId}
         data={data}
         saveStatus={saveStatus}
-        onManualSave={() => saveToDatabase(name, type, data)}
+        onManualSave={() => saveToDatabase(name, type, avatarUrl, data)}
         onUpdateSheet={setData}
       />
 

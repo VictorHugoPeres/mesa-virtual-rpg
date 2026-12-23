@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { X, Save, Image as ImageIcon, ArrowRightLeft } from "lucide-react";
-import { Portal } from "@/core/ui";
+import { useRef, useState } from "react";
+import { X, Save, Image as ImageIcon, ArrowRightLeft, Upload, Loader2 } from "lucide-react";
+import { Portal, CustomSelect, useDialog } from "@/core/ui";
 import { MapElement } from "./elementTypes";
 import { GalleryMediaPicker } from "../GalleryMediaPicker";
 
@@ -25,13 +25,42 @@ export function ElementEditModal({
   availableMaps,
   onTransfer,
 }: ElementEditModalProps) {
+  const { toast } = useDialog();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState(element.name || "");
   const [imageUrl, setImageUrl] = useState(element.imageUrl || "");
   const [widthCells, setWidthCells] = useState(element.widthCells || 1);
   const [heightCells, setHeightCells] = useState(element.heightCells || 1);
   const [healthStatus, setHealthStatus] = useState(element.healthStatus || "Saudável");
   const [showGallery, setShowGallery] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [targetMapId, setTargetMapId] = useState("");
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("campaignId", campaignId);
+      formData.append("title", name.trim() || file.name.replace(/\.[^.]+$/, ""));
+      formData.append("category", element.type === "TOKEN" ? "NPC" : "SCENE");
+      const res = await fetch("/api/media/upload", { method: "POST", body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.media?.url) {
+        toast.error(data.error || "Falha ao enviar imagem.");
+        return;
+      }
+      setImageUrl(data.media.url);
+      toast.success("Imagem enviada e aplicada!");
+    } catch {
+      toast.error("Erro ao enviar imagem.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   if (!isOpen) return null;
 
@@ -114,20 +143,38 @@ export function ElementEditModal({
 
           {/* Imagem / Avatar */}
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center justify-between gap-2 mb-1">
               <label className="text-zinc-400 font-semibold">Imagem (URL Web)</label>
-              <button
-                type="button"
-                onClick={() => setShowGallery(!showGallery)}
-                className="text-[11px] text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <ImageIcon className="w-3.5 h-3.5" />
-                {showGallery ? "Ocultar Galeria" : "Escolher da Galeria"}
-              </button>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-[11px] text-zinc-200 hover:text-white bg-[#0B0C0E] hover:bg-[#1A1D24] border border-[#23272F] px-2 py-0.5 rounded-md font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3 text-zinc-400" />}
+                  Upload do PC
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGallery(!showGallery)}
+                  className="text-[11px] text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  {showGallery ? "Ocultar" : "Galeria"}
+                </button>
+              </div>
             </div>
             <input
-              type="url"
-              placeholder="https://exemplo.com/imagem.png"
+              type="text"
+              placeholder="https://exemplo.com/imagem.png ou /uploads/..."
               value={imageUrl || ""}
               onChange={(e) => setImageUrl(e.target.value)}
               className="w-full bg-[#0B0C0E] border border-[#23272F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-rose-500 text-xs"
@@ -169,29 +216,25 @@ export function ElementEditModal({
 
           {/* Mover para outro Mapa da Campanha */}
           {availableMaps && availableMaps.length > 0 && onTransfer && (
-            <div className="pt-3 border-t border-white/10">
-              <label className="block text-zinc-400 font-semibold mb-1.5 flex items-center gap-1.5">
-                <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-400" />
+            <div className="pt-3 border-t border-[#23272F]">
+              <label className="text-zinc-400 font-semibold mb-1.5 flex items-center gap-1.5">
+                <ArrowRightLeft className="w-3.5 h-3.5 text-zinc-400" />
                 Mover para outro Mapa da Campanha
               </label>
               <div className="flex items-center gap-2">
-                <select
-                  value={targetMapId}
-                  onChange={(e) => setTargetMapId(e.target.value)}
-                  className="flex-1 bg-zinc-900 border border-white/15 rounded-lg px-3 py-2 text-white text-xs cursor-pointer focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="">Selecione o mapa destino...</option>
-                  {availableMaps.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex-1 min-w-0">
+                  <CustomSelect
+                    value={targetMapId}
+                    onChange={setTargetMapId}
+                    placeholder="Selecione o mapa destino..."
+                    options={availableMaps.map((m) => ({ value: m.id, label: m.title }))}
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={!targetMapId}
                   onClick={handleTransferClick}
-                  className="px-3 py-2 rounded-lg font-bold bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-lg font-semibold bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-zinc-200 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Transferir
                 </button>

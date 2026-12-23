@@ -22,11 +22,14 @@ import { FMCharacterData, SPEC_TABLE, Specialization } from "@/systems/feiticeir
 import { RestModal } from "./RestModal";
 import { LevelUpModal } from "./levelup/LevelUpModal";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 interface SheetHeaderProps {
   name: string;
   setName: (name: string) => void;
   type: string;
+  avatarUrl?: string | null;
+  onAvatarChange?: (url: string | null) => void;
   campaignId: string;
   characterId: string;
   data: FMCharacterData;
@@ -39,6 +42,8 @@ export function SheetHeader({
   name,
   setName,
   type,
+  avatarUrl,
+  onAvatarChange,
   campaignId,
   characterId,
   data,
@@ -62,12 +67,23 @@ export function SheetHeader({
       <div className="flex items-center gap-3">
         <Link
           href={`/mestre/${campaignId}`}
-          className="p-2 rounded-lg bg-[#14161A] border border-[#23272F] hover:bg-[#1A1D24] text-zinc-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+          className="p-2 rounded-lg bg-[#14161A] border border-[#23272F] hover:bg-[#1A1D24] text-zinc-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs print-hidden"
           title="Voltar ao Painel da Campanha"
         >
           <ArrowLeft className="w-4 h-4" />
           <BrandLogo variant="compact" size="sm" />
         </Link>
+
+        {onAvatarChange && (
+          <AvatarPicker
+            campaignId={campaignId}
+            value={avatarUrl}
+            onChange={onAvatarChange}
+            title={name || "Personagem"}
+            variant={type === "THREAT" ? "threat" : "pc"}
+            size="md"
+          />
+        )}
 
         <div>
           <div className="flex items-center gap-2">

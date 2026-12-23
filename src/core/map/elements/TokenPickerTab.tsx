@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { User, Skull, Plus } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { User, Skull, Plus, Ghost } from "lucide-react";
 import { MapElement } from "./elementTypes";
 import { generateId } from "@/lib/id";
 
@@ -11,6 +11,17 @@ interface CampaignCharItem {
   type: string;
   avatarUrl?: string | null;
   data: string;
+}
+
+interface ParsedInvocationOption {
+  ownerId: string;
+  ownerName: string;
+  invocationId: string;
+  name: string;
+  invocationType: string;
+  grade: string;
+  hpCurrent: number;
+  hpMax: number;
 }
 
 interface TokenPickerTabProps {
@@ -48,6 +59,32 @@ export function TokenPickerTab({
     fetchChars();
   }, [campaignId]);
 
+  const invocations = useMemo<ParsedInvocationOption[]>(() => {
+    const list: ParsedInvocationOption[] = [];
+    for (const char of characters) {
+      try {
+        const parsed = JSON.parse(char.data);
+        if (!Array.isArray(parsed?.invocations)) continue;
+        for (const inv of parsed.invocations) {
+          if (!inv?.id || !inv?.name) continue;
+          list.push({
+            ownerId: char.id,
+            ownerName: char.name,
+            invocationId: String(inv.id),
+            name: String(inv.name),
+            invocationType: String(inv.invocationType || "Shikigami"),
+            grade: String(inv.grade || "4° Grau"),
+            hpCurrent: Number(inv.hpCurrent ?? inv.hpMax ?? 10),
+            hpMax: Number(inv.hpMax ?? 10),
+          });
+        }
+      } catch {
+        // Ignora JSON inválido
+      }
+    }
+    return list;
+  }, [characters]);
+
   function handleAddCharacterToken(char: CampaignCharItem) {
     const isThreat = char.type === "THREAT";
     let hp = isThreat ? 30 : 20;
@@ -66,6 +103,28 @@ export function TokenPickerTab({
       imageUrl: char.avatarUrl || undefined,
       currentHp: hp,
       maxHp: hp,
+      healthStatus: "Saudável",
+      widthCells: tokenSize,
+      heightCells: tokenSize,
+      rotation: 0,
+      x: spawnPosition.x + Math.floor(Math.random() * 40 - 20),
+      y: spawnPosition.y + Math.floor(Math.random() * 40 - 20),
+    };
+
+    onAddElement(newElement);
+    onClose();
+  }
+
+  function handleAddInvocationToken(inv: ParsedInvocationOption) {
+    const newElement: MapElement = {
+      id: generateId("token"),
+      type: "TOKEN",
+      name: inv.name,
+      characterId: inv.ownerId,
+      invocationId: inv.invocationId,
+      tokenType: "NPC",
+      currentHp: inv.hpCurrent,
+      maxHp: inv.hpMax,
       healthStatus: "Saudável",
       widthCells: tokenSize,
       heightCells: tokenSize,
@@ -109,47 +168,82 @@ export function TokenPickerTab({
           Nenhum combatente cadastrado nesta campanha.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {characters.map((char) => {
-            const isThreat = char.type === "THREAT";
-            return (
-              <button
-                key={char.id}
-                type="button"
-                onClick={() => handleAddCharacterToken(char)}
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-left transition-all group cursor-pointer"
-              >
-                <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${
-                    isThreat
-                      ? "bg-red-950/80 border-red-500/40 text-red-400"
-                      : "bg-blue-950/80 border-blue-500/40 text-blue-400"
-                  }`}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {characters.map((char) => {
+              const isThreat = char.type === "THREAT";
+              return (
+                <button
+                  key={char.id}
+                  type="button"
+                  onClick={() => handleAddCharacterToken(char)}
+                  className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-left transition-all group cursor-pointer"
                 >
-                  {char.avatarUrl ? (
-                    <img
-                      src={char.avatarUrl}
-                      alt={char.name}
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : isThreat ? (
-                    <Skull className="w-4 h-4" />
-                  ) : (
-                    <User className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white truncate group-hover:text-emerald-400">
-                    {char.name}
-                  </p>
-                  <span className="text-[10px] text-zinc-400 font-mono">
-                    {isThreat ? "Ameaça" : "Personagem"}
-                  </span>
-                </div>
-                <Plus className="w-4 h-4 text-zinc-500 group-hover:text-emerald-400 shrink-0" />
-              </button>
-            );
-          })}
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border overflow-hidden ${
+                      isThreat
+                        ? "bg-red-950/80 border-red-500/40 text-red-400"
+                        : "bg-blue-950/80 border-blue-500/40 text-blue-400"
+                    }`}
+                  >
+                    {char.avatarUrl ? (
+                      <img
+                        src={char.avatarUrl}
+                        alt={char.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : isThreat ? (
+                      <Skull className="w-4 h-4" />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-white truncate group-hover:text-emerald-400">
+                      {char.name}
+                    </p>
+                    <span className="text-[10px] text-zinc-400 font-mono">
+                      {isThreat ? "Ameaça" : "Personagem"}
+                    </span>
+                  </div>
+                  <Plus className="w-4 h-4 text-zinc-500 group-hover:text-emerald-400 shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Invocações & Shikigamis */}
+          {invocations.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-white/10">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                <Ghost className="w-3.5 h-3.5 text-zinc-400" />
+                Invocações & Shikigamis ({invocations.length})
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {invocations.map((inv) => (
+                  <button
+                    key={`${inv.ownerId}-${inv.invocationId}`}
+                    type="button"
+                    onClick={() => handleAddInvocationToken(inv)}
+                    className="flex items-center gap-3 p-2.5 rounded-xl bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-left transition-all group cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-zinc-900 border-zinc-700 text-zinc-300">
+                      <Ghost className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-zinc-100 truncate group-hover:text-emerald-400">
+                        {inv.name}
+                      </p>
+                      <span className="text-[10px] text-zinc-400 block truncate">
+                        {inv.invocationType} • {inv.grade} • {inv.ownerName}
+                      </span>
+                    </div>
+                    <Plus className="w-4 h-4 text-zinc-500 group-hover:text-emerald-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

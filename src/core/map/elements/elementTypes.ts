@@ -15,6 +15,7 @@ export interface MapElement {
 
   // Dados exclusivos de Tokens
   characterId?: string;
+  invocationId?: string;
   participantId?: string;
   tokenType?: "PC" | "NPC" | "THREAT";
   currentHp?: number;

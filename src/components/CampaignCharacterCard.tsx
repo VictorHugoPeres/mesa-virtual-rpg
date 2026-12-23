@@ -14,6 +14,7 @@ interface CampaignCharacterCardProps {
     id: string;
     name: string;
     type: string;
+    avatarUrl?: string | null;
     data: string;
   };
 }
@@ -36,19 +37,28 @@ export function CampaignCharacterCard({
                  bg-[#14161A] hover:bg-[#1A1D24]
                  hover:border-white/20 transition-all duration-200 shadow-sm"
     >
-      <div className="flex justify-between items-start mb-3">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h3 className="text-base font-semibold text-zinc-100 group-hover:text-white transition-colors">
-              {char.name}
-            </h3>
-            <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400" />
-          </div>
-          {sheet && (
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Nível {sheet.level} · {sheet.specialization} · {sheet.grade}
-            </p>
+      <div className="flex justify-between items-start mb-3 gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {char.avatarUrl && (
+            <img
+              src={char.avatarUrl}
+              alt={char.name}
+              className="w-10 h-10 rounded-full object-cover border border-[#23272F] bg-[#0B0C0E] shrink-0"
+            />
           )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-base font-semibold text-zinc-100 group-hover:text-white transition-colors truncate">
+                {char.name}
+              </h3>
+              <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 shrink-0" />
+            </div>
+            {sheet && (
+              <p className="text-xs text-zinc-400 mt-0.5 truncate">
+                Nível {sheet.level} · {sheet.specialization} · {sheet.grade}
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
           <DuplicateCharacterButton characterId={char.id} characterName={char.name} />

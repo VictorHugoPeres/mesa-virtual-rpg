@@ -33,6 +33,7 @@ export default async function MobileCharacterPage({ params }: PageProps) {
       campaignId={campaignId}
       characterId={character.id}
       characterName={character.name}
+      initialAvatarUrl={character.avatarUrl}
       initialSheet={sheet}
     />
   );

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Box, Plus, Image as ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { Box, Plus, Image as ImageIcon, Upload, Loader2 } from "lucide-react";
+import { useDialog } from "@/core/ui";
 import { MapElement, PRESET_PROPS, PresetProp } from "./elementTypes";
 import { GalleryMediaPicker } from "../GalleryMediaPicker";
 import { generateId } from "@/lib/id";
@@ -19,12 +20,43 @@ export function PropPickerTab({
   onAddElement,
   onClose,
 }: PropPickerTabProps) {
+  const { toast } = useDialog();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [customName, setCustomName] = useState("");
   const [customUrl, setCustomUrl] = useState("");
   const [customWidth, setCustomWidth] = useState(1);
   const [customHeight, setCustomHeight] = useState(1);
   const [customShape, setCustomShape] = useState<"rect" | "circle">("rect");
   const [showGallery, setShowGallery] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("campaignId", campaignId);
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      formData.append("title", customName.trim() || baseName);
+      formData.append("category", "SCENE");
+      const res = await fetch("/api/media/upload", { method: "POST", body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.media?.url) {
+        toast.error(data.error || "Falha ao enviar imagem.");
+        return;
+      }
+      setCustomUrl(data.media.url);
+      if (!customName.trim()) setCustomName(baseName);
+      toast.success("Imagem enviada e aplicada!");
+    } catch {
+      toast.error("Erro ao enviar imagem.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   function handleAddPresetProp(preset: PresetProp) {
     const newElement: MapElement = {
@@ -103,16 +135,34 @@ export function PropPickerTab({
 
       {/* Prop Customizado */}
       <form onSubmit={handleAddCustomProp} className="p-3 rounded-xl bg-zinc-900/60 border border-white/10 space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h4 className="text-xs font-bold text-zinc-300">Objeto Customizado / Imagem Livre</h4>
-          <button
-            type="button"
-            onClick={() => setShowGallery(!showGallery)}
-            className="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            {showGallery ? "Ocultar Galeria" : "Da Galeria"}
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="text-[11px] text-zinc-200 hover:text-white bg-[#0B0C0E] hover:bg-[#1A1D24] border border-[#23272F] px-2 py-0.5 rounded-md font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            >
+              {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3 text-zinc-400" />}
+              Upload do PC
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowGallery(!showGallery)}
+              className="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              {showGallery ? "Ocultar" : "Galeria"}
+            </button>
+          </div>
         </div>
 
         {showGallery && (

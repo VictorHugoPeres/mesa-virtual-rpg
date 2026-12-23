@@ -127,14 +127,23 @@ export function TelaoInitiativePanel({ initiative }: TelaoInitiativePanelProps) 
                   </span>
                 </div>
 
-                {/* Nome */}
-                <h4
-                  className={`text-sm font-bold truncate ${
-                    isActing ? "text-emerald-300 font-black" : "text-white"
-                  } ${p.healthStatus === "Derrotado" ? "line-through text-zinc-500" : ""}`}
-                >
-                  {p.name}
-                </h4>
+                {/* Avatar + Nome */}
+                <div className="flex items-center gap-2 min-w-0">
+                  {p.avatarUrl && (
+                    <img
+                      src={p.avatarUrl}
+                      alt={p.name}
+                      className="w-7 h-7 rounded-full object-cover border border-[#23272F] shrink-0"
+                    />
+                  )}
+                  <h4
+                    className={`text-sm font-bold truncate ${
+                      isActing ? "text-emerald-300 font-black" : "text-white"
+                    } ${p.healthStatus === "Derrotado" ? "line-through text-zinc-500" : ""}`}
+                  >
+                    {p.name}
+                  </h4>
+                </div>
 
                 {/* Badge de Turno Ativo */}
                 {isActing && (

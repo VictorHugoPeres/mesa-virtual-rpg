@@ -28,6 +28,14 @@ const nextConfig = {
     "172.16.*",
     "*.local",
   ],
+  async rewrites() {
+    return [
+      {
+        source: "/uploads/:filename*",
+        destination: "/api/uploads/:filename*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

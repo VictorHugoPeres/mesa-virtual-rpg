@@ -131,12 +131,20 @@ export function MobileTabCombate({
                   >
                     <div className="flex items-center gap-2.5">
                       <div
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
                           isCurrent ? "bg-emerald-600 text-white" : "bg-[#0B0C0E] text-zinc-400 border border-[#23272F]"
                         }`}
                       >
                         {p.initiative}
                       </div>
+
+                      {p.avatarUrl && (
+                        <img
+                          src={p.avatarUrl}
+                          alt={p.name}
+                          className="w-7 h-7 rounded-full object-cover border border-[#23272F] shrink-0"
+                        />
+                      )}
 
                       <div>
                         <div className="flex items-center gap-1.5">

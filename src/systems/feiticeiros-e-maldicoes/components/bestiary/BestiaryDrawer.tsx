@@ -12,6 +12,7 @@ interface CharacterSummary {
   id: string;
   name: string;
   type: string;
+  avatarUrl?: string | null;
   data: string;
 }
 
@@ -38,6 +39,7 @@ export function BestiaryDrawer({
   const [editingThreat, setEditingThreat] = useState<{
     id: string;
     name: string;
+    avatarUrl?: string | null;
     data: FMCharacterData;
   } | null>(null);
 

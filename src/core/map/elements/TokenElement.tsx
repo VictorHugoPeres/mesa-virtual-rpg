@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { User, Skull } from "lucide-react";
 import { MapElement, getHealthColor } from "./elementTypes";
+import { TokenConditionRings, getConditionRingWidth } from "./TokenConditionRings";
 
 interface TokenElementProps {
   element: MapElement;
@@ -15,6 +16,8 @@ export function TokenElement({ element, gridSize, isSelected }: TokenElementProp
   const sizePx = Math.max(gridSize, element.widthCells * gridSize);
   const health = getHealthColor(element.healthStatus);
   const isThreat = element.tokenType === "THREAT";
+  const hasConditions = Boolean(element.conditions && element.conditions.length > 0);
+  const ringWidth = hasConditions ? getConditionRingWidth(sizePx) : 0;
 
   useEffect(() => {
     setImageError(false);
@@ -29,9 +32,14 @@ export function TokenElement({ element, gridSize, isSelected }: TokenElementProp
         transform: `rotate(${element.rotation || 0}deg)`,
       }}
     >
+      {/* Anéis físicos SVG de Condições Ativas colados à borda do Token */}
+      {hasConditions && (
+        <TokenConditionRings conditions={element.conditions!} sizePx={sizePx} />
+      )}
+
       {/* Círculo do Token com Anel de Vida */}
       <div
-        className={`relative w-full h-full rounded-full overflow-hidden border-[3px] bg-zinc-900 shadow-xl transition-all duration-150 ${
+        className={`relative z-10 w-full h-full rounded-full overflow-hidden border-[3px] bg-zinc-900 shadow-xl transition-all duration-150 ${
           health.ring
         } ${
           isSelected
@@ -65,27 +73,11 @@ export function TokenElement({ element, gridSize, isSelected }: TokenElementProp
         )}
       </div>
 
-      {/* Badges discretos de Condições Ativas (máx. 3 + "+N") */}
-      {element.conditions && element.conditions.length > 0 && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex items-center gap-0.5 pointer-events-none z-30 whitespace-nowrap">
-          {element.conditions.slice(0, 3).map((cond, i) => (
-            <span
-              key={`${cond}-${i}`}
-              className="px-1 py-0.2 rounded bg-amber-950/90 border border-amber-500/50 text-[8px] font-bold text-amber-200 leading-tight shadow"
-            >
-              {cond}
-            </span>
-          ))}
-          {element.conditions.length > 3 && (
-            <span className="px-1 py-0.2 rounded bg-[#0B0C0E]/90 border border-[#23272F] text-[8px] font-bold text-zinc-300 leading-tight">
-              +{element.conditions.length - 3}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Rótulo de Nome do Combatente */}
-      <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded bg-black/85 border border-white/10 text-[11px] font-bold text-white shadow-md pointer-events-none max-w-[140px] truncate">
+      {/* Rótulo de Nome do Combatente (sempre acima do anel de condição) */}
+      <div
+        className="absolute left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-1.5 py-0.5 rounded bg-black/90 border border-white/15 text-[11px] font-bold text-white shadow-lg pointer-events-none max-w-[150px] truncate"
+        style={{ top: `${sizePx + (hasConditions ? ringWidth + 3 : 3)}px` }}
+      >
         {element.name}
       </div>
     </div>

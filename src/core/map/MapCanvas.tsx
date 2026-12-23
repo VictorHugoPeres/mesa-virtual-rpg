@@ -68,12 +68,12 @@ export function MapCanvas({
     };
   }, [interactive]);
 
-  // Manipulador de Zoom com a roda do mouse
+  // Manipulador de Zoom suave com a roda do mouse (normalizado p/ mouse e trackpad)
   const handleWheel = useCallback(
     (e: WheelEvent<HTMLDivElement>) => {
-      if (!interactive) return;
+      if (!interactive || Math.abs(e.deltaY) < 0.5) return;
 
-      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+      const zoomFactor = e.deltaY < 0 ? 1.06 : 0.94;
       const newZoom = Math.min(4, Math.max(0.1, camera.zoom * zoomFactor));
 
       if (containerRef.current) {

@@ -11,11 +11,12 @@ import { GeneratedEnemyStats } from "../../data/bestiary";
 import { ThreatAttributesForm } from "./ThreatAttributesForm";
 import { ThreatAttacksForm, AttackItem } from "./ThreatAttacksForm";
 import { EnemyGeneratorPanel } from "./EnemyGeneratorPanel";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 interface ThreatFormModalProps {
   campaignId: string;
   onSuccess: () => void;
-  editingThreat?: { id: string; name: string; data: FMCharacterData } | null;
+  editingThreat?: { id: string; name: string; avatarUrl?: string | null; data: FMCharacterData } | null;
   onCloseEdit?: () => void;
 }
 
@@ -30,6 +31,7 @@ export function ThreatFormModal({
   const [error, setError] = useState("");
 
   const [name, setName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [grade, setGrade] = useState("4° Grau");
   const [maxHp, setMaxHp] = useState(25);
   const [maxPe, setMaxPe] = useState(8);
@@ -53,6 +55,7 @@ export function ThreatFormModal({
     if (editingThreat) {
       const d = editingThreat.data;
       setName(editingThreat.name);
+      setAvatarUrl(editingThreat.avatarUrl ?? null);
       setGrade(d.grade || "4° Grau");
       setMaxHp(d.hp?.max ?? 25);
       setMaxPe(d.energy?.max ?? 0);
@@ -178,8 +181,8 @@ export function ThreatFormModal({
         : `/api/campaigns/${campaignId}/characters`;
       const method = editingThreat ? "PUT" : "POST";
       const bodyPayload = editingThreat
-        ? { name: name.trim(), data: charData }
-        : { name: name.trim(), type: "THREAT", data: charData };
+        ? { name: name.trim(), avatarUrl, data: charData }
+        : { name: name.trim(), type: "THREAT", avatarUrl, data: charData };
 
       const res = await fetch(url, {
         method,
@@ -193,7 +196,10 @@ export function ThreatFormModal({
       }
 
       handleClose();
-      if (!editingThreat) setName("");
+      if (!editingThreat) {
+        setName("");
+        setAvatarUrl(null);
+      }
       onSuccess();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro desconhecido");
@@ -242,7 +248,16 @@ export function ThreatFormModal({
                 />
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2 sm:col-span-1">
+                <div className="flex items-end gap-3">
+                  <AvatarPicker
+                    campaignId={campaignId}
+                    value={avatarUrl}
+                    onChange={setAvatarUrl}
+                    title={name || "Ameaça"}
+                    variant="threat"
+                    size="md"
+                  />
+                  <div className="flex-1 min-w-0">
                     <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Nome da Ameaça</label>
                     <input
                       type="text"
@@ -253,6 +268,7 @@ export function ThreatFormModal({
                       className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100 focus:outline-none focus:border-rose-500"
                     />
                   </div>
+                </div>
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Grau</label>
                     <select

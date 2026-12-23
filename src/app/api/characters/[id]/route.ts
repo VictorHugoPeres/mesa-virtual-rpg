@@ -60,12 +60,19 @@ export async function PUT(
     const validatedData = FMCharacterDataSchema.parse(body.data);
     const updatedName = body.name ? String(body.name).trim() : existing.name;
     const updatedType = body.type ? String(body.type) : existing.type;
+    const updatedAvatarUrl =
+      body.avatarUrl !== undefined
+        ? body.avatarUrl
+          ? String(body.avatarUrl).trim()
+          : null
+        : existing.avatarUrl;
 
     const character = await prisma.character.update({
       where: { id },
       data: {
         name: updatedName,
         type: updatedType,
+        avatarUrl: updatedAvatarUrl,
         data: JSON.stringify(validatedData),
       },
     });

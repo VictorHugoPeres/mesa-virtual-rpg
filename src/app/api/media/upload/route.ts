@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     const destination = path.join(uploadDir, cleanFileName);
     await fs.writeFile(destination, buffer);
 
-    const publicUrl = `/uploads/${cleanFileName}`;
+    const publicUrl = `/api/uploads/${cleanFileName}`;
 
     const media = await prisma.mediaAsset.create({
       data: {

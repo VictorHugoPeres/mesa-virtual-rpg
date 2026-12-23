@@ -26,10 +26,11 @@ interface ThreatCardProps {
     id: string;
     name: string;
     type: string;
+    avatarUrl?: string | null;
     data: string;
   };
   onCloneToCombat?: (charData: FMCharacterData, threatName: string, threatId: string) => void;
-  onEdit?: (threat: { id: string; name: string; data: FMCharacterData }) => void;
+  onEdit?: (threat: { id: string; name: string; avatarUrl?: string | null; data: FMCharacterData }) => void;
   onDeleted?: () => void;
 }
 
@@ -126,8 +127,16 @@ export function ThreatCard({
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0B0C0E] text-zinc-300 border border-[#23272F] inline-block mb-1.5">
               {parsed.grade || "Ameaça"}
             </span>
-            <h4 className="font-semibold text-sm text-zinc-100 flex items-center gap-1.5 truncate">
-              <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            <h4 className="font-semibold text-sm text-zinc-100 flex items-center gap-2 truncate">
+              {threat.avatarUrl ? (
+                <img
+                  src={threat.avatarUrl}
+                  alt={threat.name}
+                  className="w-6 h-6 rounded-full object-cover border border-[#23272F] shrink-0"
+                />
+              ) : (
+                <Skull className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              )}
               <span className="truncate">{threat.name}</span>
             </h4>
           </div>
@@ -146,7 +155,7 @@ export function ThreatCard({
             {onEdit && (
               <button
                 type="button"
-                onClick={() => onEdit({ id: threat.id, name: threat.name, data: parsed })}
+                onClick={() => onEdit({ id: threat.id, name: threat.name, avatarUrl: threat.avatarUrl, data: parsed })}
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#0B0C0E] border border-transparent hover:border-[#23272F] transition-colors cursor-pointer"
                 title="Editar ameaça"
               >

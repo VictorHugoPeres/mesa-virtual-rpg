@@ -4,16 +4,21 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { FMCharacterData } from "@/systems/feiticeiros-e-maldicoes";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 interface MobilePlayerHeaderProps {
   campaignId: string;
   characterName: string;
+  avatarUrl?: string | null;
+  onAvatarChange?: (url: string | null) => void;
   sheet: FMCharacterData;
 }
 
 export function MobilePlayerHeader({
   campaignId,
   characterName,
+  avatarUrl,
+  onAvatarChange,
   sheet,
 }: MobilePlayerHeaderProps) {
   return (
@@ -27,6 +32,15 @@ export function MobilePlayerHeader({
           <ArrowLeft className="w-3.5 h-3.5" />
           <BrandLogo variant="compact" size="sm" />
         </Link>
+        {onAvatarChange && (
+          <AvatarPicker
+            campaignId={campaignId}
+            value={avatarUrl}
+            onChange={onAvatarChange}
+            title={characterName}
+            size="sm"
+          />
+        )}
         <div>
           <h2 className="text-sm font-black text-zinc-100 leading-tight truncate max-w-[190px]">
             {characterName}

@@ -48,6 +48,7 @@ export interface InitiativeDisplayParticipant {
   hpPercent?: number;         // só para PCs (barra visual)
   healthStatus: HealthStatus; // todos recebem status textual
   conditions: string[];
+  avatarUrl?: string | null;
   isCurrentTurn: boolean;
 }
 

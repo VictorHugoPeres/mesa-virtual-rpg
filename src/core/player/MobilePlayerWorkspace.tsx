@@ -14,6 +14,7 @@ interface MobilePlayerWorkspaceProps {
   campaignId: string;
   characterId: string;
   characterName: string;
+  initialAvatarUrl?: string | null;
   initialSheet: FMCharacterData;
 }
 
@@ -21,15 +22,32 @@ export function MobilePlayerWorkspace({
   campaignId,
   characterId,
   characterName,
+  initialAvatarUrl = null,
   initialSheet,
 }: MobilePlayerWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<MobileTab>("ficha");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl);
+
+  async function handleAvatarChange(nextUrl: string | null) {
+    setAvatarUrl(nextUrl);
+    try {
+      await fetch(`/api/characters/${characterId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarUrl: nextUrl, data: initialSheet }),
+      });
+    } catch (err) {
+      console.warn("Erro ao salvar avatar mobile:", err);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-zinc-100 flex flex-col max-w-lg mx-auto relative">
       <MobilePlayerHeader
         campaignId={campaignId}
         characterName={characterName}
+        avatarUrl={avatarUrl}
+        onAvatarChange={handleAvatarChange}
         sheet={initialSheet}
       />
 

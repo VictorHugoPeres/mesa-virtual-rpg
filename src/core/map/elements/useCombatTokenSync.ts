@@ -45,7 +45,8 @@ export function useCombatTokenSync(campaignId?: string) {
         if (el.type !== "TOKEN") return el;
         const match =
           (el.participantId && participants.find((p) => p.id === el.participantId)) ||
-          (el.characterId && participants.find((p) => p.characterId === el.characterId)) ||
+          (el.invocationId && participants.find((p) => p.invocation?.invocationId === el.invocationId)) ||
+          (!el.invocationId && el.characterId && participants.find((p) => !p.invocation && p.characterId === el.characterId)) ||
           participants.find((p) => p.name.toLowerCase() === el.name.toLowerCase());
         if (!match) return el;
 

@@ -14,6 +14,7 @@ interface CampaignCharItem {
   id: string;
   name: string;
   type: string;
+  avatarUrl?: string | null;
   data: string;
 }
 
@@ -108,6 +109,7 @@ export function InitiativePanel({ campaignId, characters }: InitiativePanelProps
           defense: charData.defense?.total ?? 10,
           conditions: [],
           isVisible: true,
+          avatarUrl: characters.find((c) => c.id === threatId)?.avatarUrl ?? null,
         };
 
         const updated: CombatState = {
