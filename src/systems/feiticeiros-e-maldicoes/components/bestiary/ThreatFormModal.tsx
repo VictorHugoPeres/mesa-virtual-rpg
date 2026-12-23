@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Skull, X, Loader2 } from "lucide-react";
-import { Portal } from "@/core/ui";
+import { Portal, CustomSelect } from "@/core/ui";
 import { createDefaultCharacter } from "../../defaultCharacter";
 import { AttributeKey } from "../../constants";
 import { FMCharacterData } from "../../schemas";
@@ -271,17 +271,17 @@ export function ThreatFormModal({
                 </div>
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Grau</label>
-                    <select
+                    <CustomSelect
                       value={grade}
-                      onChange={(e) => setGrade(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0B0C0E] border border-[#23272F] text-sm text-zinc-100"
-                    >
-                      <option value="4° Grau">4° Grau</option>
-                      <option value="3° Grau">3° Grau</option>
-                      <option value="2° Grau">2° Grau</option>
-                      <option value="1° Grau">1° Grau</option>
-                      <option value="Grau Especial">Grau Especial</option>
-                    </select>
+                      onChange={setGrade}
+                      options={[
+                        { value: "4° Grau", label: "4° Grau" },
+                        { value: "3° Grau", label: "3° Grau" },
+                        { value: "2° Grau", label: "2° Grau" },
+                        { value: "1° Grau", label: "1° Grau" },
+                        { value: "Grau Especial", label: "Grau Especial" },
+                      ]}
+                    />
                   </div>
                 </div>
 

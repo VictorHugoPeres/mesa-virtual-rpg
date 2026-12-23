@@ -156,36 +156,45 @@ export function MobileInvocationsSection({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h4 className="font-bold text-xs text-zinc-100">{inv.name}</h4>
-                    {isActive && (
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        <CheckCircle2 className="w-2.5 h-2.5" /> Em Campo
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {inv.avatarUrl && (
+                    <img
+                      src={inv.avatarUrl}
+                      alt={inv.name}
+                      className="w-9 h-9 rounded-full object-cover border border-[#23272F] bg-[#0B0C0E] shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h4 className="font-bold text-xs text-zinc-100">{inv.name}</h4>
+                      {isActive && (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                          <CheckCircle2 className="w-2.5 h-2.5" /> Em Campo
+                        </span>
+                      )}
+                      {isExorcised && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                          Exorcizada
+                        </span>
+                      )}
+                      {!isExorcised && inv.returnsAtHalf && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          1/2 PV
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5 font-mono">
+                      <span>{inv.invocationType || "Shikigami"}</span>
+                      <span>•</span>
+                      <span>{inv.grade}</span>
+                      <span>•</span>
+                      <span className="text-rose-400 flex items-center gap-0.5">
+                        <Heart className="w-2.5 h-2.5" /> {inv.hpCurrent}/{inv.hpMax}
                       </span>
-                    )}
-                    {isExorcised && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                        Exorcizada
+                      <span className="text-zinc-300 flex items-center gap-0.5">
+                        <Shield className="w-2.5 h-2.5" /> {inv.ca}
                       </span>
-                    )}
-                    {!isExorcised && inv.returnsAtHalf && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        1/2 PV
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5 font-mono">
-                    <span>{inv.invocationType || "Shikigami"}</span>
-                    <span>•</span>
-                    <span>{inv.grade}</span>
-                    <span>•</span>
-                    <span className="text-rose-400 flex items-center gap-0.5">
-                      <Heart className="w-2.5 h-2.5" /> {inv.hpCurrent}/{inv.hpMax}
-                    </span>
-                    <span className="text-zinc-300 flex items-center gap-0.5">
-                      <Shield className="w-2.5 h-2.5" /> {inv.ca}
-                    </span>
+                    </div>
                   </div>
                 </div>
 

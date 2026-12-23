@@ -10,6 +10,7 @@ import {
 import type { InvocationAction, InvocationTrait } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
 import { useDice } from "@/core/dice/DiceContext";
 import { CustomSelect } from "@/core/ui";
+import { AvatarPicker } from "@/components/AvatarPicker";
 import { InvocationStatsGrid } from "./InvocationStatsGrid";
 import { InvocationActionsSection } from "./InvocationActionsSection";
 import { Trash2, Zap, Sparkles, Dices, Swords, CheckCircle2 } from "lucide-react";
@@ -17,6 +18,7 @@ import { Trash2, Zap, Sparkles, Dices, Swords, CheckCircle2 } from "lucide-react
 export interface InvocationItem {
   id: string;
   name: string;
+  avatarUrl?: string;
   invocationType?: InvocationType;
   grade: string;
   peCost?: number;
@@ -78,7 +80,17 @@ export function InvocationCard({
       }`}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2.5">
+        {campaignId && (
+          <AvatarPicker
+            campaignId={campaignId}
+            value={inv.avatarUrl}
+            onChange={(url) => onUpdate(idx, (prev) => ({ ...prev, avatarUrl: url || undefined }))}
+            title={inv.name || "Invocação"}
+            variant="threat"
+            size="sm"
+          />
+        )}
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
             <input

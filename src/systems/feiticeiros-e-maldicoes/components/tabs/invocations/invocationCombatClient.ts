@@ -7,6 +7,7 @@ interface CombatSyncTarget {
   grade: string;
   hpMax: number;
   ca: number;
+  avatarUrl?: string;
 }
 
 async function fetchCombat(campaignId: string): Promise<CombatState | null> {
@@ -55,6 +56,7 @@ export async function addInvocationToCombat(
     defense: inv.ca,
     conditions: [],
     isVisible: true,
+    avatarUrl: inv.avatarUrl || null,
     notes: `Invocação de ${ownerName} (${inv.grade})`,
   };
 

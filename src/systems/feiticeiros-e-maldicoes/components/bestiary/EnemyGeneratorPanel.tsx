@@ -71,27 +71,27 @@ export function EnemyGeneratorPanel({
 
   return (
     <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-[#23272F] space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div>
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
-            <Zap className="w-4 h-4" /> Gerador Automático (Grimório v2.5)
+            <Zap className="w-4 h-4 shrink-0" /> Gerador Automático (Grimório v2.5)
           </span>
-          <p className="text-[10px] text-zinc-500 mt-0.5">
-            Grupo esperado: Lacaio (1 jog.) • Capanga (1 jog.) • Comum (2 jog.) • Desafio (4 jog.) • Calamidade (6 jog.)
-          </p>
+          <button
+            type="button"
+            onClick={handleCalculate}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0 whitespace-nowrap"
+          >
+            Calcular Status v2.5
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleCalculate}
-          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
-        >
-          Calcular Status v2.5
-        </button>
+        <p className="text-[10px] text-zinc-500 leading-relaxed">
+          Grupo esperado: Lacaio (1 jog.) • Capanga (1 jog.) • Comum (2 jog.) • Desafio (4 jog.) • Calamidade (6 jog.)
+        </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div className="min-w-0">
+          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1 truncate">
             ND ({limits.min}–{limits.max})
           </label>
           <input
@@ -104,45 +104,45 @@ export function EnemyGeneratorPanel({
           />
         </div>
 
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+        <div className="min-w-0">
+          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1 truncate">
             Patamar ({TIER_PLAYERS_RECOMMENDED[tier]})
           </label>
           <CustomSelect
             value={tier}
             onChange={(val) => handleTierChange(val as EnemyTier)}
             options={ENEMY_TIERS.map((t) => ({ value: t, label: `${t} (${TIER_PLAYERS_RECOMMENDED[t]})` }))}
-            className="text-xs py-1.5"
+            className="w-full text-xs py-1.5"
           />
         </div>
 
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Dificuldade</label>
+        <div className="min-w-0 col-span-2 sm:col-span-1">
+          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1 truncate">Dificuldade</label>
           <CustomSelect
             value={difficulty}
             onChange={(val) => setDifficulty(val as EnemyDifficulty)}
             options={ENEMY_DIFFICULTIES.map((d) => ({ value: d, label: d }))}
-            className="text-xs py-1.5"
+            className="w-full text-xs py-1.5"
           />
         </div>
 
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Tamanho</label>
+        <div className="min-w-0">
+          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1 truncate">Tamanho</label>
           <CustomSelect
             value={size}
             onChange={(val) => setSize(val as EnemySize)}
             options={ENEMY_SIZES.map((s) => ({ value: s, label: s }))}
-            className="text-xs py-1.5"
+            className="w-full text-xs py-1.5"
           />
         </div>
 
-        <div className="col-span-2 sm:col-span-1">
-          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Origem</label>
+        <div className="min-w-0 col-span-2">
+          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1 truncate">Origem</label>
           <CustomSelect
             value={originId}
             onChange={(val) => setOriginId(val as EnemyOriginId)}
             options={ENEMY_ORIGINS.map((o) => ({ value: o.id, label: o.name.split(" (")[0] }))}
-            className="text-xs py-1.5"
+            className="w-full text-xs py-1.5"
           />
         </div>
       </div>

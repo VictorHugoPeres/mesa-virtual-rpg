@@ -28,6 +28,7 @@ export const InvocationTraitSchema = z.object({
 export const InvocationSchema = z.object({
   id: z.string(),
   name: z.string(),
+  avatarUrl: z.string().optional(),
   invocationType: z.enum(["Shikigami", "Marionete", "Maldição Domada"]).default("Shikigami"),
   grade: z.string().default("4° Grau"),
   peCost: z.number().default(2),

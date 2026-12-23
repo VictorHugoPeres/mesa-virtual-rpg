@@ -18,6 +18,7 @@ interface ParsedInvocationOption {
   ownerName: string;
   invocationId: string;
   name: string;
+  avatarUrl?: string;
   invocationType: string;
   grade: string;
   hpCurrent: number;
@@ -72,6 +73,7 @@ export function TokenPickerTab({
             ownerName: char.name,
             invocationId: String(inv.id),
             name: String(inv.name),
+            avatarUrl: typeof inv.avatarUrl === "string" && inv.avatarUrl.trim() ? inv.avatarUrl.trim() : undefined,
             invocationType: String(inv.invocationType || "Shikigami"),
             grade: String(inv.grade || "4° Grau"),
             hpCurrent: Number(inv.hpCurrent ?? inv.hpMax ?? 10),
@@ -123,6 +125,7 @@ export function TokenPickerTab({
       characterId: inv.ownerId,
       invocationId: inv.invocationId,
       tokenType: "NPC",
+      imageUrl: inv.avatarUrl || undefined,
       currentHp: inv.hpCurrent,
       maxHp: inv.hpMax,
       healthStatus: "Saudável",
@@ -227,8 +230,16 @@ export function TokenPickerTab({
                     onClick={() => handleAddInvocationToken(inv)}
                     className="flex items-center gap-3 p-2.5 rounded-xl bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-left transition-all group cursor-pointer"
                   >
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-zinc-900 border-zinc-700 text-zinc-300">
-                      <Ghost className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-zinc-900 border-zinc-700 text-zinc-300 overflow-hidden">
+                      {inv.avatarUrl ? (
+                        <img
+                          src={inv.avatarUrl}
+                          alt={inv.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Ghost className="w-4 h-4" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-zinc-100 truncate group-hover:text-emerald-400">
