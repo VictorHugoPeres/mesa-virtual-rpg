@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Users, Calendar, Trash2 } from "lucide-react";
 import { useDialog } from "@/core/ui";
+import { ExportBackupButton } from "@/components/ExportBackupButton";
 
 interface CampaignCardProps {
   campaign: {
@@ -79,6 +80,7 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
           <span className="text-xs text-zinc-500 font-mono">
             {new Date(campaign.createdAt).toLocaleDateString("pt-BR")}
           </span>
+          <ExportBackupButton campaignId={campaign.id} campaignName={campaign.name} compact />
           <button
             type="button"
             onClick={handleDelete}

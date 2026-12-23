@@ -11,6 +11,7 @@ import { CampaignNotesPanel } from "@/core/notes/CampaignNotesPanel";
 import { MasterBestiaryWrapper } from "@/components/MasterBestiaryWrapper";
 import { MasterAudioSection } from "@/core/audio/MasterAudioSection";
 import { MasterMapWrapper } from "@/core/map/MasterMapWrapper";
+import { isMasterPinEnabled, requireMasterPage } from "@/lib/auth/masterPin";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export default async function MasterPage({
   params: Promise<{ campaignId: string }>;
 }) {
   const { campaignId } = await params;
+  await requireMasterPage(`/mestre/${campaignId}`);
+  const pinEnabled = isMasterPinEnabled();
 
   const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
@@ -67,7 +70,7 @@ export default async function MasterPage({
           <span className="font-semibold text-xs tracking-wide">Campanhas</span>
         </Link>
 
-        <CampaignMasterToolbar campaignId={campaign.id} />
+        <CampaignMasterToolbar campaignId={campaign.id} pinEnabled={pinEnabled} />
       </div>
 
       {/* Header da campanha */}

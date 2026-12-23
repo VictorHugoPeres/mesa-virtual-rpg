@@ -175,6 +175,14 @@ npm run build
 npm run start:lan
 ```
 
+### 5. Atalhos de 1 Clique no Windows (`.bat`)
+- **`iniciar-d20.bat`**: verifica se a build `.next` existe (executando `npm run build` apenas se faltar), inicia o servidor `npm run start:lan` e abre `http://localhost:3000` automaticamente.
+- **`iniciar-online.bat`**: localiza o `cloudflared` (no `PATH` ou nas pastas padrão do Windows), abre o servidor em uma janela e o túnel `cloudflared tunnel --url http://localhost:3000` em outra. Lembre-se de adicionar **`/jogador`** ao final do link gerado para enviar aos jogadores!
+
+### 6. Backup `.json` e PIN Opcional do Mestre
+- **Exportar / Importar Backup:** cada campanha pode ser exportada em `.json` (personagens, sessões, histórico de rolagens, mídias, mapas táticos e combate ativo) e reimportada com novos IDs remapeados na Tela Inicial.
+- **PIN Opcional (`MASTER_PIN`):** adicione `MASTER_PIN=1234` no arquivo `.env` para proteger as telas do Mestre (`/` e `/mestre/...`) e as rotas administrativas (`export`, `import`, `DELETE /api/campaigns/[id]`) sem bloquear `/jogador`, `/telao` nem as APIs de jogo dos jogadores.
+
 ---
 
 ## 🛡️ Licença e Créditos

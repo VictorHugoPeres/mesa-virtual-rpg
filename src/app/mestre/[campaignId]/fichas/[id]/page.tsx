@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { SheetView } from "@/systems/feiticeiros-e-maldicoes/components/SheetView";
+import { requireMasterPage } from "@/lib/auth/masterPin";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export default async function CharacterSheetPage({
   params: Promise<{ campaignId: string; id: string }>;
 }) {
   const { campaignId, id } = await params;
+  await requireMasterPage(`/mestre/${campaignId}/fichas/${id}`);
 
   const character = await prisma.character.findUnique({
     where: { id },

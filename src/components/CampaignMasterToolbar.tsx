@@ -6,6 +6,8 @@ import { useCompendium } from "@/core/compendium/CompendiumContext";
 import { ProjectionToolbar } from "@/core/projection/ProjectionToolbar";
 import { LanQrCodeModal } from "@/core/player/LanQrCodeModal";
 import { SessionJournalDrawer } from "@/core/sessions/SessionJournalDrawer";
+import { ExportBackupButton } from "@/components/ExportBackupButton";
+import { MasterLockButton } from "@/components/MasterLockButton";
 import {
   Dices,
   History,
@@ -19,9 +21,10 @@ import {
 
 interface CampaignMasterToolbarProps {
   campaignId: string;
+  pinEnabled?: boolean;
 }
 
-export function CampaignMasterToolbar({ campaignId }: CampaignMasterToolbarProps) {
+export function CampaignMasterToolbar({ campaignId, pinEnabled = false }: CampaignMasterToolbarProps) {
   const { openRoller, openHistory } = useDice();
   const { openCompendium } = useCompendium();
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
@@ -140,6 +143,9 @@ export function CampaignMasterToolbar({ campaignId }: CampaignMasterToolbarProps
             <Smartphone className="w-3.5 h-3.5 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
             <span>Celulares</span>
           </button>
+
+          <ExportBackupButton campaignId={campaignId} />
+          {pinEnabled && <MasterLockButton />}
         </div>
       </div>
 

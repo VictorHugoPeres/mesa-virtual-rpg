@@ -2,12 +2,18 @@ import Link from "next/link";
 import { Smartphone } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { NewCampaignModal } from "@/components/NewCampaignModal";
+import { ImportCampaignButton } from "@/components/ImportCampaignButton";
+import { MasterLockButton } from "@/components/MasterLockButton";
 import { CampaignCard } from "@/components/CampaignCard";
 import { BrandLogo, D20Icon } from "@/components/BrandLogo";
+import { isMasterPinEnabled, requireMasterPage } from "@/lib/auth/masterPin";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  await requireMasterPage("/");
+  const pinEnabled = isMasterPinEnabled();
+
   const campaigns = await prisma.campaign.findMany({
     include: {
       characters: { select: { id: true, name: true } },
@@ -27,7 +33,7 @@ export default async function HomePage() {
       <section>
         <div className="flex items-center justify-between gap-2 mb-6">
           <h2 className="text-xl font-semibold text-zinc-100">Campanhas</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/jogador"
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-zinc-200 transition-colors"
@@ -35,6 +41,8 @@ export default async function HomePage() {
               <Smartphone className="w-3.5 h-3.5 text-zinc-400" />
               Portal do Jogador
             </Link>
+            <ImportCampaignButton />
+            {pinEnabled && <MasterLockButton />}
             <NewCampaignModal />
           </div>
         </div>
