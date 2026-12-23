@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { TacticalMapData, CameraState, DEFAULT_CAMERA, MapDisplayMode, MapToolMode } from "./mapTypes";
+import { TacticalMapData, CameraState, DEFAULT_CAMERA, MapDisplayMode, MapToolMode, TokenLabelMode } from "./mapTypes";
 import { MapHeaderBar } from "./MapHeaderBar";
 import { MapToolsToolbar } from "./MapToolsToolbar";
 import { SplitEditingToolbar } from "./SplitEditingToolbar";
@@ -39,6 +39,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
   const [activeEditSlot, setActiveEditSlot] = useState<1 | 2>(1);
   const [gmSplitView, setGmSplitView] = useState(false);
   const [displayMode, setDisplayMode] = useState<MapDisplayMode>("fit");
+  const [labelMode, setLabelMode] = useState<TokenLabelMode>("turn_hover");
   const [cameras, setCameras] = useState<Record<string, CameraState>>({});
   const [isProjected, setIsProjected] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -89,6 +90,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
     campaignId,
     emit,
     displayMode,
+    labelMode,
     secondaryMapId,
     secondaryMap,
     cameras,
@@ -149,6 +151,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
           setIsProjected(true);
           if (data.activeMap.id) setSelectedMapId(data.activeMap.id);
           if (data.activeMap.displayMode) setDisplayMode(data.activeMap.displayMode);
+          if (data.activeMap.labelMode) setLabelMode(data.activeMap.labelMode);
           if (data.activeMap.secondaryMapId) setSecondaryMapId(data.activeMap.secondaryMapId);
         }
       } catch (err) {
@@ -208,6 +211,13 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
       camera={cameras[map.id] || DEFAULT_CAMERA}
       onCameraChange={(cam) => setCameras((p) => ({ ...p, [map.id]: cam }))}
       onGridChange={handleGridChange}
+      labelMode={labelMode}
+      onLabelModeChange={(mode) => {
+        setLabelMode(mode);
+        if (isProjected && primaryMap) {
+          broadcastMapState(primaryMap, true, undefined, undefined, undefined, mode);
+        }
+      }}
       elements={getElementsByMap(map.id)}
       selectedElementId={selectedElementId}
       onSelectElement={setSelectedElementId}

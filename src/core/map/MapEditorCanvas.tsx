@@ -9,7 +9,7 @@ import { FogLayer } from "./fog/FogLayer";
 import { RulerLayer } from "./ruler/RulerLayer";
 import { GridControlsOverlay } from "./GridControlsOverlay";
 import { CameraControlsOverlay } from "./CameraControlsOverlay";
-import { TacticalMapData, CameraState, MapToolMode, RulerShape, TacticalRulerData } from "./mapTypes";
+import { TacticalMapData, CameraState, MapToolMode, RulerShape, TacticalRulerData, TokenLabelMode } from "./mapTypes";
 import { MapElement } from "./elements/elementTypes";
 import { FogMapState } from "./fog/fogTypes";
 
@@ -19,6 +19,8 @@ interface MapEditorCanvasProps {
   camera: CameraState;
   onCameraChange: (cam: CameraState) => void;
   onGridChange: (updates: Partial<TacticalMapData>) => void;
+  labelMode?: TokenLabelMode;
+  onLabelModeChange?: (mode: TokenLabelMode) => void;
   elements: MapElement[];
   selectedElementId: string | null;
   onSelectElement: (id: string | null) => void;
@@ -50,6 +52,8 @@ export function MapEditorCanvas({
   camera,
   onCameraChange,
   onGridChange,
+  labelMode = "turn_hover",
+  onLabelModeChange,
   elements,
   selectedElementId,
   onSelectElement,
@@ -114,6 +118,7 @@ export function MapEditorCanvas({
           availableMaps={availableMaps}
           onTransferElement={onTransferElement}
           interactive={isActive && toolMode === "select"}
+          labelMode={labelMode}
         />
 
         {/* Camada de Névoa de Guerra (Semitransparente para o Mestre) */}
@@ -170,6 +175,8 @@ export function MapEditorCanvas({
         gridColor={map.gridColor}
         gridOpacity={map.gridOpacity}
         metersPerGrid={map.metersPerGrid}
+        labelMode={labelMode}
+        onLabelModeChange={onLabelModeChange}
         onChange={onGridChange}
       />
 

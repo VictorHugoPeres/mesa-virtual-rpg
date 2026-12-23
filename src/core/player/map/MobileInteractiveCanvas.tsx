@@ -152,7 +152,7 @@ export function MobileInteractiveCanvas({
                   height: `${prop.heightCells * gridSize}px`,
                 }}
               >
-                <PropElement element={prop} gridSize={gridSize} />
+                <PropElement element={prop} gridSize={gridSize} interactive={false} />
               </div>
             ))}
         </div>
@@ -197,6 +197,8 @@ export function MobileInteractiveCanvas({
                       element={token}
                       gridSize={gridSize}
                       isSelected={isMine}
+                      labelMode={mapData.labelMode ?? "turn_hover"}
+                      interactive={false}
                     />
                   </div>
                 </div>

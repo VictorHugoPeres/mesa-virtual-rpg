@@ -12,14 +12,22 @@ import { MapElement } from "./elementTypes";
  */
 export function useCombatTokenSync(campaignId?: string) {
   const [participants, setParticipants] = useState<CombatParticipant[]>([]);
+  const [currentTurnId, setCurrentTurnId] = useState<string | null>(null);
 
   const loadCombat = useCallback(async () => {
     if (!campaignId) return;
     try {
-      const res = await fetch(`/api/campaigns/${campaignId}/combat`);
+      const res = await fetch(`/api/campaigns/${campaignId}/combat`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setParticipants(data.combatState?.participants ?? []);
+      const state = data.combatState;
+      const list: CombatParticipant[] = state?.participants ?? [];
+      setParticipants(list);
+      if (state?.isActive && typeof state.currentTurnIndex === "number" && list[state.currentTurnIndex]) {
+        setCurrentTurnId(list[state.currentTurnIndex].id);
+      } else {
+        setCurrentTurnId(null);
+      }
     } catch {
       // Silencioso em falhas transitórias
     }
@@ -48,17 +56,18 @@ export function useCombatTokenSync(campaignId?: string) {
           (el.invocationId && participants.find((p) => p.invocation?.invocationId === el.invocationId)) ||
           (!el.invocationId && el.characterId && participants.find((p) => !p.invocation && p.characterId === el.characterId)) ||
           participants.find((p) => p.name.toLowerCase() === el.name.toLowerCase());
-        if (!match) return el;
+        if (!match) return { ...el, isCurrentTurn: false };
 
         const healthStatus = getHealthStatus(match.currentHp, match.maxHp);
         return {
           ...el,
           healthStatus,
           conditions: match.conditions || [],
+          isCurrentTurn: currentTurnId === match.id,
         };
       });
     },
-    [participants]
+    [participants, currentTurnId]
   );
 
   return { enrichElements, participants };

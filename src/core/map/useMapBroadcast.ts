@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { TacticalMapData, CameraState, DEFAULT_CAMERA, MapDisplayMode } from "./mapTypes";
+import { TacticalMapData, CameraState, DEFAULT_CAMERA, MapDisplayMode, TokenLabelMode } from "./mapTypes";
 import { TacticalMapSyncData } from "../sync/syncTypes";
 import { MapElement } from "./elements/elementTypes";
 import { FogMapState, serializeFogState } from "./fog/fogTypes";
@@ -10,6 +10,7 @@ interface UseMapBroadcastProps {
   campaignId: string;
   emit: (type: any, payload: any) => void;
   displayMode: MapDisplayMode;
+  labelMode: TokenLabelMode;
   secondaryMapId: string;
   secondaryMap?: TacticalMapData;
   cameras: Record<string, CameraState>;
@@ -21,6 +22,7 @@ export function useMapBroadcast({
   campaignId,
   emit,
   displayMode,
+  labelMode,
   secondaryMapId,
   secondaryMap,
   cameras,
@@ -33,9 +35,11 @@ export function useMapBroadcast({
       projected: boolean,
       overrideMode?: MapDisplayMode,
       overrideSecId?: string,
-      overrideSecMap?: TacticalMapData | null
+      overrideSecMap?: TacticalMapData | null,
+      overrideLabelMode?: TokenLabelMode
     ) => {
       const mode = overrideMode ?? displayMode;
+      const activeLabelMode = overrideLabelMode ?? labelMode;
       const secId = overrideSecId ?? secondaryMapId;
       const effectiveSec = overrideSecMap !== undefined ? overrideSecMap : secondaryMap;
       const secCam = effectiveSec ? cameras[effectiveSec.id] || DEFAULT_CAMERA : DEFAULT_CAMERA;
@@ -56,6 +60,7 @@ export function useMapBroadcast({
               fogData: serializeFogState(getFogByMap(effectiveSec.id)),
               isProjected: true,
               displayMode: "fit",
+              labelMode: activeLabelMode,
             }
           : null;
 
@@ -74,6 +79,7 @@ export function useMapBroadcast({
         fogData: serializeFogState(getFogByMap(map.id)),
         isProjected: projected,
         displayMode: mode,
+        labelMode: activeLabelMode,
         secondaryMapId: mode === "split" ? secId : null,
         secondaryMapData: projected ? secData : null,
       };
@@ -90,7 +96,7 @@ export function useMapBroadcast({
         console.warn("Erro ao salvar mapa ativo no banco:", err);
       }
     },
-    [campaignId, emit, displayMode, secondaryMapId, secondaryMap, cameras, getElementsByMap, getFogByMap]
+    [campaignId, emit, displayMode, labelMode, secondaryMapId, secondaryMap, cameras, getElementsByMap, getFogByMap]
   );
 
   return { broadcastMapState };

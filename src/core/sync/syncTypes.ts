@@ -88,6 +88,8 @@ export interface CameraState {
 
 export type MapDisplayMode = "fit" | "follow" | "split";
 
+export type TokenLabelMode = "turn_hover" | "always" | "hidden";
+
 export type RulerShape = "line" | "circle";
 
 export interface TacticalRulerData {
@@ -115,6 +117,7 @@ export interface TacticalMapSyncData {
   fogData?: string;
   isProjected: boolean;
   displayMode?: MapDisplayMode;
+  labelMode?: TokenLabelMode;
   secondaryMapId?: string | null;
   secondaryMapData?: TacticalMapSyncData | null;
 }

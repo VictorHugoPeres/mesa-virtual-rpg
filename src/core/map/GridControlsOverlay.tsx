@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Grid, Eye, EyeOff, Sliders, ChevronDown, ChevronUp } from "lucide-react";
-import { GRID_COLOR_PRESETS } from "./mapTypes";
+import { Grid, Eye, EyeOff, Sliders, ChevronUp, Tag } from "lucide-react";
+import { GRID_COLOR_PRESETS, TokenLabelMode } from "./mapTypes";
+
+const LABEL_MODE_OPTIONS: { value: TokenLabelMode; short: string; label: string }[] = [
+  { value: "turn_hover", short: "Turno/Hover", label: "Turno / Hover" },
+  { value: "always", short: "Sempre", label: "Sempre" },
+  { value: "hidden", short: "Ocultos", label: "Ocultos" },
+];
 
 interface GridControlsOverlayProps {
   gridEnabled: boolean;
@@ -10,6 +16,8 @@ interface GridControlsOverlayProps {
   gridColor: string;
   gridOpacity: number;
   metersPerGrid: number;
+  labelMode?: TokenLabelMode;
+  onLabelModeChange?: (mode: TokenLabelMode) => void;
   onChange: (updates: {
     gridEnabled?: boolean;
     gridSize?: number;
@@ -25,9 +33,18 @@ export function GridControlsOverlay({
   gridColor,
   gridOpacity,
   metersPerGrid,
+  labelMode = "turn_hover",
+  onLabelModeChange,
   onChange,
 }: GridControlsOverlayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const currentLabelOpt = LABEL_MODE_OPTIONS.find((o) => o.value === labelMode) || LABEL_MODE_OPTIONS[0];
+  const cycleLabelMode = () => {
+    if (!onLabelModeChange) return;
+    const idx = LABEL_MODE_OPTIONS.findIndex((o) => o.value === labelMode);
+    const next = LABEL_MODE_OPTIONS[(idx + 1) % LABEL_MODE_OPTIONS.length];
+    onLabelModeChange(next.value);
+  };
 
   return (
     <div className="absolute top-4 left-4 z-20 flex flex-col items-start gap-2">
@@ -50,6 +67,18 @@ export function GridControlsOverlay({
           )}
           <span>{gridEnabled ? "Grade: Ligada" : "Grade: Desligada"}</span>
         </button>
+
+        {onLabelModeChange && (
+          <button
+            type="button"
+            onClick={cycleLabelMode}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold bg-[#0B0C0E] hover:bg-[#1A1D24] text-zinc-200 border border-[#23272F] transition-colors cursor-pointer"
+            title="Alternar exibição dos nomes dos tokens (sincronizado com a TV e Celular)"
+          >
+            <Tag className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Nomes: {currentLabelOpt.short}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -154,6 +183,29 @@ export function GridControlsOverlay({
               <span className="text-zinc-400 font-bold">m</span>
             </div>
           </div>
+
+          {/* Exibição dos Nomes dos Tokens */}
+          {onLabelModeChange && (
+            <div className="border-t border-white/10 pt-2.5 space-y-1.5">
+              <span className="block text-zinc-400 font-semibold">Nomes dos Tokens</span>
+              <div className="grid grid-cols-3 gap-1">
+                {LABEL_MODE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onLabelModeChange(opt.value)}
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      labelMode === opt.value
+                        ? "bg-rose-600/90 text-white border-rose-500/60"
+                        : "bg-[#0B0C0E] text-zinc-400 border-[#23272F] hover:text-zinc-200 hover:bg-[#1A1D24]"
+                    }`}
+                  >
+                    {opt.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -3,21 +3,36 @@
 import { useState, useEffect } from "react";
 import { User, Skull } from "lucide-react";
 import { MapElement, getHealthColor } from "./elementTypes";
+import { TokenLabelMode } from "../../sync/syncTypes";
 import { TokenConditionRings, getConditionRingWidth } from "./TokenConditionRings";
 
 interface TokenElementProps {
   element: MapElement;
   gridSize: number;
   isSelected?: boolean;
+  labelMode?: TokenLabelMode;
+  interactive?: boolean;
 }
 
-export function TokenElement({ element, gridSize, isSelected }: TokenElementProps) {
+export function TokenElement({
+  element,
+  gridSize,
+  isSelected,
+  labelMode = "turn_hover",
+  interactive = true,
+}: TokenElementProps) {
   const [imageError, setImageError] = useState(false);
   const sizePx = Math.max(gridSize, element.widthCells * gridSize);
   const health = getHealthColor(element.healthStatus);
   const isThreat = element.tokenType === "THREAT";
   const hasConditions = Boolean(element.conditions && element.conditions.length > 0);
   const ringWidth = hasConditions ? getConditionRingWidth(sizePx) : 0;
+
+  const alwaysShowLabel =
+    labelMode === "always" ||
+    (labelMode === "turn_hover" && (Boolean(element.isCurrentTurn) || Boolean(isSelected)));
+  const hoverOnlyLabel = labelMode === "turn_hover" && interactive && !alwaysShowLabel;
+  const shouldRenderLabel = labelMode !== "hidden" && (alwaysShowLabel || hoverOnlyLabel);
 
   useEffect(() => {
     setImageError(false);
@@ -44,7 +59,9 @@ export function TokenElement({ element, gridSize, isSelected }: TokenElementProp
         } ${
           isSelected
             ? "ring-4 ring-emerald-400 ring-offset-2 ring-offset-black scale-105"
-            : "hover:scale-[1.02]"
+            : element.isCurrentTurn
+              ? "ring-2 ring-rose-500/90 ring-offset-1 ring-offset-black"
+              : "hover:scale-[1.02]"
         }`}
       >
         {element.imageUrl && !imageError ? (
@@ -73,13 +90,18 @@ export function TokenElement({ element, gridSize, isSelected }: TokenElementProp
         )}
       </div>
 
-      {/* Rótulo de Nome do Combatente (sempre acima do anel de condição) */}
-      <div
-        className="absolute left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-1.5 py-0.5 rounded bg-black/90 border border-white/15 text-[11px] font-bold text-white shadow-lg pointer-events-none max-w-[150px] truncate"
-        style={{ top: `${sizePx + (hasConditions ? ringWidth + 3 : 3)}px` }}
-      >
-        {element.name}
-      </div>
+      {/* Rótulo de Nome Discreto (Turno Atual / Hover / Sempre) */}
+      {shouldRenderLabel && (
+        <div
+          title={element.name}
+          className={`absolute left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-1.5 py-0.5 rounded bg-black/75 border text-[10px] font-semibold text-zinc-100 shadow max-w-[96px] truncate transition-opacity duration-150 pointer-events-none ${
+            element.isCurrentTurn ? "border-rose-500/60" : "border-white/10"
+          } ${hoverOnlyLabel ? "opacity-0 group-hover:opacity-100" : "opacity-100"}`}
+          style={{ top: `${sizePx + (hasConditions ? ringWidth + 3 : 3)}px` }}
+        >
+          {element.name}
+        </div>
+      )}
     </div>
   );
 }

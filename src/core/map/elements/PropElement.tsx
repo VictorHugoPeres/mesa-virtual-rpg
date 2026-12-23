@@ -8,9 +8,10 @@ interface PropElementProps {
   element: MapElement;
   gridSize: number;
   isSelected?: boolean;
+  interactive?: boolean;
 }
 
-export function PropElement({ element, gridSize, isSelected }: PropElementProps) {
+export function PropElement({ element, gridSize, isSelected, interactive = true }: PropElementProps) {
   const [imageError, setImageError] = useState(false);
   const widthPx = Math.max(gridSize, element.widthCells * gridSize);
   const heightPx = Math.max(gridSize, element.heightCells * gridSize);
@@ -71,10 +72,16 @@ export function PropElement({ element, gridSize, isSelected }: PropElementProps)
     >
       {renderPropContent()}
 
-      {/* Dimensão do Prop (ex: 2x1) */}
-      <div className="absolute top-1 left-1 px-1 py-0.2 rounded bg-black/80 text-[9px] font-black text-white/80 border border-white/10 pointer-events-none">
-        {element.widthCells}x{element.heightCells}
-      </div>
+      {/* Dimensão do Prop (ex: 2x1) apenas no Mestre ao selecionar ou passar o mouse */}
+      {interactive && (
+        <div
+          className={`absolute top-1 left-1 px-1 py-0.5 rounded bg-black/80 text-[9px] font-bold text-zinc-200 border border-white/10 pointer-events-none transition-opacity duration-150 ${
+            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
+        >
+          {element.widthCells}x{element.heightCells}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,11 +2,12 @@ import {
   CameraState,
   TacticalMapSyncData,
   MapDisplayMode,
+  TokenLabelMode,
   TacticalRulerData,
   RulerShape,
 } from "../sync/syncTypes";
 
-export type { CameraState, TacticalMapSyncData, MapDisplayMode, TacticalRulerData, RulerShape };
+export type { CameraState, TacticalMapSyncData, MapDisplayMode, TokenLabelMode, TacticalRulerData, RulerShape };
 
 export type MapToolMode = "select" | "fog_reveal" | "fog_hide" | "ruler";
 

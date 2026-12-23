@@ -22,6 +22,7 @@ export interface MapElement {
   maxHp?: number;
   healthStatus?: HealthStatus;
   conditions?: string[];
+  isCurrentTurn?: boolean;
 
   // Dados exclusivos de Props
   propShape?: "rect" | "circle";

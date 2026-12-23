@@ -108,6 +108,7 @@ export function SingleTelaoMapPanel({
           onUpdateElement={() => {}}
           onDeleteElement={() => {}}
           interactive={false}
+          labelMode={mapData.labelMode ?? "turn_hover"}
         />
 
         {/* Névoa de Guerra 100% Opaca (z-30: cobre o mapa E todos os tokens/props na TV) */}

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, MouseEvent } from "react";
 import { MapElement } from "./elementTypes";
+import { TokenLabelMode } from "../../sync/syncTypes";
 import { TokenElement } from "./TokenElement";
 import { PropElement } from "./PropElement";
 
@@ -19,6 +20,7 @@ interface ElementsLayerProps {
   availableMaps?: { id: string; title: string }[];
   onTransferElement?: (elementId: string, targetMapId: string) => void;
   interactive?: boolean;
+  labelMode?: TokenLabelMode;
 }
 
 export function ElementsLayer({
@@ -35,6 +37,7 @@ export function ElementsLayer({
   availableMaps,
   onTransferElement,
   interactive = true,
+  labelMode = "turn_hover",
 }: ElementsLayerProps) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragRef = useRef<{
@@ -155,7 +158,7 @@ export function ElementsLayer({
               e.stopPropagation();
               onSelectElement(elem.id);
             }}
-            className={`absolute select-none transition-shadow ${
+            className={`group absolute select-none transition-shadow ${
               interactive ? "pointer-events-auto cursor-grab active:cursor-grabbing" : ""
             } ${isDragging ? "opacity-90 z-20" : isSelected ? "z-20" : "z-10"}`}
             style={{
@@ -164,9 +167,20 @@ export function ElementsLayer({
             }}
           >
             {elem.type === "TOKEN" ? (
-              <TokenElement element={elem} gridSize={gridSize} isSelected={isSelected} />
+              <TokenElement
+                element={elem}
+                gridSize={gridSize}
+                isSelected={isSelected}
+                labelMode={labelMode}
+                interactive={interactive}
+              />
             ) : (
-              <PropElement element={elem} gridSize={gridSize} isSelected={isSelected} />
+              <PropElement
+                element={elem}
+                gridSize={gridSize}
+                isSelected={isSelected}
+                interactive={interactive}
+              />
             )}
           </div>
         );
