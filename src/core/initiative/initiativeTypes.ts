@@ -43,12 +43,15 @@ export const EMPTY_COMBAT: CombatState = {
 
 export const CONDITION_LIST = [
   "Agarrado",
+  "Amedrontado",
   "Atordoado",
-  "Cego",
   "Caído",
+  "Cego",
+  "Desprevenido",
   "Enfeitiçado",
   "Envenenado",
   "Exausto",
+  "Exposto",
   "Incapacitado",
   "Inconsciente",
   "Invisível",
