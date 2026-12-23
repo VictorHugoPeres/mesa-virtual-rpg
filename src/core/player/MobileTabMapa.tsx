@@ -5,6 +5,7 @@ import { useMobilePlayerMap } from "./map/useMobilePlayerMap";
 import { MobileMapToolbar } from "./map/MobileMapToolbar";
 import { MobileInteractiveCanvas } from "./map/MobileInteractiveCanvas";
 import { MobileEmptyMapState } from "./map/MobileEmptyMapState";
+import { useCombatTokenSync } from "@/core/map/elements/useCombatTokenSync";
 import { Loader2 } from "lucide-react";
 
 interface MobileTabMapaProps {
@@ -32,6 +33,8 @@ export function MobileTabMapa({
     lastDistance,
     isLoading,
   } = useMobilePlayerMap({ campaignId, characterId });
+
+  const { enrichElements } = useCombatTokenSync(campaignId);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState({ zoom: 1, panX: 0, panY: 0 });
@@ -101,7 +104,7 @@ export function MobileTabMapa({
 
       <MobileInteractiveCanvas
         mapData={currentMap}
-        elements={currentElements}
+        elements={enrichElements(currentElements)}
         fog={currentFog}
         myToken={myToken}
         characterId={characterId}

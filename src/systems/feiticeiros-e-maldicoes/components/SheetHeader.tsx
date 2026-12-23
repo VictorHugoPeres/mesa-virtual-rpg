@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Moon,
   ArrowUpCircle,
+  Printer,
 } from "lucide-react";
 import { useDice } from "@/core/dice/DiceContext";
 import { useCompendium } from "@/core/compendium/CompendiumContext";
@@ -94,7 +95,7 @@ export function SheetHeader({
       </div>
 
       {/* Ações: Telão/Cenas, Rolador, Histórico, Compêndio e Salvamento */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="print-hidden flex flex-wrap items-center gap-2">
         {/* Controles de Projeção na TV */}
         <ProjectionToolbar campaignId={campaignId} />
 
@@ -196,6 +197,16 @@ export function SheetHeader({
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-lg bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-zinc-200 hover:text-white transition-colors cursor-pointer"
+            title="Imprimir ou exportar ficha em PDF"
+          >
+            <Printer className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="hidden sm:inline">PDF</span>
+          </button>
 
           <button
             onClick={onManualSave}

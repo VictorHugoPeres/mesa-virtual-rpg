@@ -58,7 +58,7 @@ export function MapToolsToolbar({
               ? "bg-white/10 text-white border border-white/20 shadow-sm"
               : "text-zinc-400 hover:text-white hover:bg-white/5"
           }`}
-          title="Selecionar e mover tokens e objetos (padrão)"
+          title="Selecionar e mover tokens e objetos (Atalho: 1)"
         >
           <MousePointer className="w-3.5 h-3.5 text-zinc-300" />
           <span>Mover</span>
@@ -72,7 +72,7 @@ export function MapToolsToolbar({
               ? "bg-amber-600/90 text-white shadow-md shadow-amber-950/30 border border-amber-400/60"
               : "text-zinc-400 hover:text-white hover:bg-white/5"
           }`}
-          title="Revelar Névoa de Guerra (clique e arraste o pincel)"
+          title="Revelar Névoa de Guerra (Atalho: 2)"
         >
           <Eye className="w-3.5 h-3.5 text-amber-400" />
           <span>Revelar Névoa</span>
@@ -86,7 +86,7 @@ export function MapToolsToolbar({
               ? "bg-[#1A1D24] text-white shadow-md border border-[#23272F]"
               : "text-zinc-400 hover:text-white hover:bg-white/5"
           }`}
-          title="Cobrir com Névoa de Guerra (clique e arraste o pincel)"
+          title="Cobrir com Névoa de Guerra (Atalho: 3)"
         >
           <EyeOff className="w-3.5 h-3.5 text-zinc-400" />
           <span>Cobrir Névoa</span>
@@ -100,7 +100,7 @@ export function MapToolsToolbar({
               ? "bg-purple-600/90 text-white shadow-md shadow-purple-950/30 border border-purple-400/60"
               : "text-zinc-400 hover:text-white hover:bg-white/5"
           }`}
-          title="Régua de Medição em Metros e Quadrados"
+          title="Régua de Medição em Metros e Quadrados (Atalho: 4)"
         >
           <Ruler className="w-3.5 h-3.5 text-purple-400" />
           <span>Régua</span>

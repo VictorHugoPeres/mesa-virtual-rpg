@@ -177,7 +177,7 @@ export function TelaoView({
 
       {/* Mapa Tático Projetado (Renderizado se o mestre estiver projetando) */}
       {mapData?.isProjected && (
-        <TelaoMapViewer mapData={mapData} rulersByMap={rulersByMap} />
+        <TelaoMapViewer campaignId={campaignId} mapData={mapData} rulersByMap={rulersByMap} />
       )}
 
       {/* Conteúdo Central: Mídia Projetada OU Standby (quando nenhum mapa estiver projetado) */}

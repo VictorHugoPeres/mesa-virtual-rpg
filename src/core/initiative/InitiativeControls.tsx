@@ -252,7 +252,7 @@ export function InitiativeControls({
               ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-950/40 cursor-pointer active:scale-95"
               : "bg-[#14161A] border border-[#23272F] text-zinc-600 cursor-not-allowed opacity-60"
           }`}
-          title="Avançar para o próximo combatente"
+          title="Avançar para o próximo combatente (Atalho: Shift+→ ou Alt+N)"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${hasCombatants && combatState.isActive ? "text-white" : "text-zinc-600"}`} />
           <span>Próx. Turno</span>

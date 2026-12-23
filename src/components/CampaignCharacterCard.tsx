@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { DuplicateCharacterButton } from "@/components/DuplicateCharacterButton";
 import {
   parseCharacterData,
   ATTRIBUTE_LABELS,
@@ -49,15 +50,18 @@ export function CampaignCharacterCard({
             </p>
           )}
         </div>
-        <span
-          className={`text-[11px] px-2 py-0.5 rounded-full font-semibold border ${
-            char.type === "PC"
-              ? "bg-sky-500/10 text-sky-400 border-sky-500/20"
-              : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-          }`}
-        >
-          {char.type}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <DuplicateCharacterButton characterId={char.id} characterName={char.name} />
+          <span
+            className={`text-[11px] px-2 py-0.5 rounded-full font-semibold border ${
+              char.type === "PC"
+                ? "bg-sky-500/10 text-sky-400 border-sky-500/20"
+                : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+            }`}
+          >
+            {char.type}
+          </span>
+        </div>
       </div>
 
       {sheet && (

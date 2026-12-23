@@ -119,6 +119,25 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
 
   useEffect(() => {
     if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      if (e.key === "1") setToolMode("select");
+      else if (e.key === "2") setToolMode("fog_reveal");
+      else if (e.key === "3") setToolMode("fog_hide");
+      else if (e.key === "4") setToolMode("ruler");
+      else if (e.key === "Escape") {
+        setSelectedElementId(null);
+        setToolMode("select");
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, setSelectedElementId]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     loadMaps();
 
     async function checkActiveMap() {

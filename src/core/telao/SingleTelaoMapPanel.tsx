@@ -7,9 +7,11 @@ import { ElementsLayer } from "../map/elements/ElementsLayer";
 import { FogLayer } from "../map/fog/FogLayer";
 import { RulerLayer } from "../map/ruler/RulerLayer";
 import { MapElement } from "../map/elements/elementTypes";
+import { useCombatTokenSync } from "../map/elements/useCombatTokenSync";
 import { parseFogState } from "../map/fog/fogTypes";
 
 interface SingleTelaoMapPanelProps {
+  campaignId?: string;
   mapData: TacticalMapSyncData;
   displayMode?: "fit" | "follow";
   labelPrefix?: string;
@@ -17,6 +19,7 @@ interface SingleTelaoMapPanelProps {
 }
 
 export function SingleTelaoMapPanel({
+  campaignId,
   mapData,
   displayMode = "fit",
   labelPrefix,
@@ -45,15 +48,16 @@ export function SingleTelaoMapPanel({
     return () => observer.disconnect();
   }, []);
 
+  const { enrichElements } = useCombatTokenSync(campaignId);
   const elements: MapElement[] = useMemo(() => {
     if (!mapData.elementsData) return [];
     try {
       const parsed = JSON.parse(mapData.elementsData);
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed) ? enrichElements(parsed) : [];
     } catch {
       return [];
     }
-  }, [mapData.elementsData]);
+  }, [mapData.elementsData, enrichElements]);
 
   const fog = useMemo(() => {
     return parseFogState(mapData.fogData);

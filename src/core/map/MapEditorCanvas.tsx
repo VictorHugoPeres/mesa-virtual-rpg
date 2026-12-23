@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MapCanvas } from "./MapCanvas";
 import { ElementsLayer } from "./elements/ElementsLayer";
+import { useCombatTokenSync } from "./elements/useCombatTokenSync";
 import { ElementControlsOverlay } from "./elements/ElementControlsOverlay";
 import { FogLayer } from "./fog/FogLayer";
 import { RulerLayer } from "./ruler/RulerLayer";
@@ -73,7 +74,9 @@ export function MapEditorCanvas({
   onRulerCommit,
 }: MapEditorCanvasProps) {
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-  const selectedElement = elements.find((el) => el.id === selectedElementId);
+  const { enrichElements } = useCombatTokenSync(campaignId);
+  const enrichedElements = enrichElements(elements);
+  const selectedElement = enrichedElements.find((el) => el.id === selectedElementId);
 
   return (
     <div
@@ -99,7 +102,7 @@ export function MapEditorCanvas({
         {/* Camada de Tokens e Objetos */}
         <ElementsLayer
           campaignId={campaignId}
-          elements={elements}
+          elements={enrichedElements}
           gridSize={map.gridSize}
           cameraZoom={camera.zoom}
           selectedElementId={selectedElementId}

@@ -10,6 +10,7 @@ import {
   Footprints,
   PlusCircle,
   Pencil,
+  Copy,
   Trash2,
 } from "lucide-react";
 import { useDice } from "@/core/dice/DiceContext";
@@ -75,6 +76,21 @@ export function ThreatCard({
     );
   }
 
+  async function handleDuplicate() {
+    try {
+      const res = await fetch(`/api/characters/${threat.id}/duplicate`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Não foi possível duplicar a ameaça.");
+        return;
+      }
+      toast.success(`"${threat.name}" duplicada!`);
+      onDeleted?.();
+    } catch {
+      toast.error("Erro ao duplicar ameaça.");
+    }
+  }
+
   async function handleDelete() {
     const ok = await confirm({
       title: `Excluir "${threat.name}"?`,
@@ -137,6 +153,14 @@ export function ThreatCard({
                 <Pencil className="w-3.5 h-3.5" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleDuplicate}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#0B0C0E] border border-transparent hover:border-[#23272F] transition-colors cursor-pointer"
+              title="Duplicar ameaça"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
             <Link
               href={`/mestre/${campaignId}/fichas/${threat.id}`}
               className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#0B0C0E] border border-transparent hover:border-[#23272F] transition-colors"

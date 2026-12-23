@@ -136,6 +136,28 @@ export function InitiativePanel({ campaignId, characters }: InitiativePanelProps
     saveCombat({ ...combatState, participants: newList });
   };
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      if ((e.shiftKey && e.key === "ArrowRight") || (e.altKey && e.key.toLowerCase() === "n")) {
+        setCombatState((prev) => {
+          if (!prev.isActive || prev.participants.length === 0) return prev;
+          e.preventDefault();
+          const nextIdx = (prev.currentTurnIndex + 1) % prev.participants.length;
+          const newRound = nextIdx === 0 ? prev.round + 1 : prev.round;
+          const updated = { ...prev, currentTurnIndex: nextIdx, round: newRound, isActive: true };
+          saveCombat(updated);
+          return updated;
+        });
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId]);
+
   return (
     <section className="mb-8 p-4 rounded-xl border border-[#23272F] bg-[#14161A] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
