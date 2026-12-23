@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { CustomSelect } from "@/core/ui";
 import {
   SPECIALIZATIONS,
   ORIGINS,
@@ -94,31 +95,25 @@ export function QuickCharacterForm({
           <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
             Tipo
           </label>
-          <select
+          <CustomSelect
             value={type}
-            onChange={(e) => setType(e.target.value as "PC" | "NPC")}
-            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)]
-                       text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
-          >
-            <option value="PC">Jogador (PC)</option>
-            <option value="NPC">NPC / Ameaça</option>
-          </select>
+            onChange={(val) => setType(val as "PC" | "NPC")}
+            options={[
+              { value: "PC", label: "Jogador (PC)" },
+              { value: "NPC", label: "NPC / Ameaça" },
+            ]}
+          />
         </div>
 
         <div>
           <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
             Origem
           </label>
-          <select
+          <CustomSelect
             value={origin}
-            onChange={(e) => setOrigin(e.target.value as Origin)}
-            className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)]
-                       text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
-          >
-            {ORIGINS.map((o) => (
-              <option key={o} value={o}>{o}</option>
-            ))}
-          </select>
+            onChange={(val) => setOrigin(val as Origin)}
+            options={ORIGINS.map((o) => ({ value: o, label: o }))}
+          />
         </div>
       </div>
 
@@ -126,16 +121,11 @@ export function QuickCharacterForm({
         <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
           Especialização Inicial
         </label>
-        <select
+        <CustomSelect
           value={specialization}
-          onChange={(e) => setSpecialization(e.target.value as Specialization)}
-          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)]
-                     text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
-        >
-          {SPECIALIZATIONS.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
+          onChange={(val) => setSpecialization(val as Specialization)}
+          options={SPECIALIZATIONS.map((s) => ({ value: s, label: s }))}
+        />
       </div>
 
       <div className="flex justify-between items-center pt-4 border-t border-[var(--border-default)]">

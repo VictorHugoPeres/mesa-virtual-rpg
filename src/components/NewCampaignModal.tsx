@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Loader2 } from "lucide-react";
-import { Portal } from "@/core/ui";
+import { Portal, CustomSelect } from "@/core/ui";
 
 export function NewCampaignModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -96,16 +96,16 @@ export function NewCampaignModal() {
                 <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                   Sistema de RPG
                 </label>
-                <select
+                <CustomSelect
                   value={systemId}
-                  onChange={(e) => setSystemId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)]
-                             text-[var(--text-primary)] focus:outline-none focus:border-red-500"
-                >
-                  <option value="feiticeiros-e-maldicoes">
-                    Feiticeiros e Maldições (F&M v2.5)
-                  </option>
-                </select>
+                  onChange={setSystemId}
+                  options={[
+                    {
+                      value: "feiticeiros-e-maldicoes",
+                      label: "Feiticeiros e Maldições (F&M v2.5)",
+                    },
+                  ]}
+                />
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border-default)]">

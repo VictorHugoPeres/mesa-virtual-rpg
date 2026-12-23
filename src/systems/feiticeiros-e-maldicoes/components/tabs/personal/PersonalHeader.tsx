@@ -8,6 +8,7 @@ import {
   getGradeForLevel,
   calcAttention,
 } from "@/systems/feiticeiros-e-maldicoes";
+import { CustomSelect } from "@/core/ui";
 
 const CLANS = ["Gojo", "Zenin", "Kamo", "Inumaki"] as const;
 
@@ -75,19 +76,13 @@ export function PersonalHeader({ data, onChange }: PersonalHeaderProps) {
         <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
           Especialização
         </label>
-        <select
+        <CustomSelect
           value={data.specialization}
-          onChange={(e) =>
-            onChange((prev) => ({ ...prev, specialization: e.target.value }))
+          onChange={(val) =>
+            onChange((prev) => ({ ...prev, specialization: val }))
           }
-          className="w-full px-2.5 py-1.5 text-sm rounded bg-[#0B0C0E] border border-[#23272F] text-zinc-100"
-        >
-          {SPECIALIZATIONS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+          options={SPECIALIZATIONS.map((s) => ({ value: s, label: s }))}
+        />
       </div>
 
       {/* Origem e Clã (se Herdado) */}
@@ -103,38 +98,27 @@ export function PersonalHeader({ data, onChange }: PersonalHeaderProps) {
           )}
         </div>
         <div className={`grid ${isHerdado ? "grid-cols-2 gap-1.5" : "grid-cols-1"}`}>
-          <select
+          <CustomSelect
             value={data.origin}
-            onChange={(e) =>
+            onChange={(val) =>
               onChange((prev) => ({
                 ...prev,
-                origin: e.target.value,
-                clan: e.target.value === "Herdado" ? (prev.clan || "Gojo") : "",
+                origin: val,
+                clan: val === "Herdado" ? (prev.clan || "Gojo") : "",
               }))
             }
-            className="w-full px-2 py-1.5 text-sm rounded bg-[#0B0C0E] border border-[#23272F] text-zinc-100"
-          >
-            {ORIGINS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
+            options={ORIGINS.map((o) => ({ value: o, label: o }))}
+          />
 
           {isHerdado && (
-            <select
+            <CustomSelect
               value={data.clan || "Gojo"}
-              onChange={(e) =>
-                onChange((prev) => ({ ...prev, clan: e.target.value }))
+              onChange={(val) =>
+                onChange((prev) => ({ ...prev, clan: val }))
               }
-              className="w-full px-2 py-1.5 text-sm rounded bg-[#0B0C0E] border border-rose-900/50 text-rose-300 font-semibold"
-            >
-              {CLANS.map((c) => (
-                <option key={c} value={c}>
-                  Clã {c}
-                </option>
-              ))}
-            </select>
+              options={CLANS.map((c) => ({ value: c, label: `Clã ${c}` }))}
+              className="border-rose-900/50 text-rose-300"
+            />
           )}
         </div>
       </div>

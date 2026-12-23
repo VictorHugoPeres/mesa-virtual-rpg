@@ -11,6 +11,7 @@ import {
 } from "@/systems/feiticeiros-e-maldicoes";
 import type { InvocationAction } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
 import { useDice } from "@/core/dice/DiceContext";
+import { CustomSelect } from "@/core/ui";
 import { Trash2, Swords, Heart, Dices } from "lucide-react";
 
 interface InvocationActionRowProps {
@@ -110,15 +111,16 @@ export function InvocationActionRow({
           className={`${fieldCls} flex-1 font-semibold`}
           placeholder="Nome da ação"
         />
-        <select
+        <CustomSelect
           value={action.actionType}
-          onChange={(e) => onChange({ actionType: e.target.value as InvocationAction["actionType"] })}
-          className={fieldCls}
-        >
-          <option value="complexa">Complexa</option>
-          <option value="simples">Simples</option>
-          <option value="reacao">Reação</option>
-        </select>
+          onChange={(val) => onChange({ actionType: val as InvocationAction["actionType"] })}
+          options={[
+            { value: "complexa", label: "Complexa" },
+            { value: "simples", label: "Simples" },
+            { value: "reacao", label: "Reação" },
+          ]}
+          className="py-1 px-2 text-[11px] min-w-[96px]"
+        />
         <button
           type="button"
           onClick={onRemove}
@@ -130,70 +132,68 @@ export function InvocationActionRow({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <select
+        <CustomSelect
           value={action.category}
-          onChange={(e) => onChange({ category: e.target.value as InvocationAction["category"] })}
-          className={fieldCls}
-        >
-          <option value="ataque">Ataque</option>
-          <option value="cura">Cura</option>
-          <option value="auxilio">Auxílio</option>
-        </select>
+          onChange={(val) => onChange({ category: val as InvocationAction["category"] })}
+          options={[
+            { value: "ataque", label: "Ataque" },
+            { value: "cura", label: "Cura" },
+            { value: "auxilio", label: "Auxílio" },
+          ]}
+          className="py-1 px-2 text-[11px] min-w-[88px]"
+        />
 
         {action.category !== "auxilio" && (
-          <select
+          <CustomSelect
             value={action.targeting}
-            onChange={(e) => onChange({ targeting: e.target.value as InvocationAction["targeting"] })}
-            className={fieldCls}
-          >
-            <option value="unico">Alvo único</option>
-            <option value="multiplo">Alvos múltiplos</option>
-            {isAttack && <option value="area">Área ({rules.areaSize ?? "—"}m)</option>}
-          </select>
+            onChange={(val) => onChange({ targeting: val as InvocationAction["targeting"] })}
+            options={[
+              { value: "unico", label: "Alvo único" },
+              { value: "multiplo", label: "Alvos múltiplos" },
+              ...(isAttack ? [{ value: "area", label: `Área (${rules.areaSize ?? "—"}m)` }] : []),
+            ]}
+            className="py-1 px-2 text-[11px] min-w-[116px]"
+          />
         )}
 
         {isAttack && (
           <>
-            <select
+            <CustomSelect
               value={action.resolution}
-              onChange={(e) => onChange({ resolution: e.target.value as InvocationAction["resolution"] })}
-              className={fieldCls}
-            >
-              <option value="jogada">Jogada de Ataque</option>
-              <option value="tr">Teste de Resistência</option>
-            </select>
-            <select
+              onChange={(val) => onChange({ resolution: val as InvocationAction["resolution"] })}
+              options={[
+                { value: "jogada", label: "Jogada de Ataque" },
+                { value: "tr", label: "Teste de Resistência" },
+              ]}
+              className="py-1 px-2 text-[11px] min-w-[138px]"
+            />
+            <CustomSelect
               value={action.melee ? "corpo" : "dist"}
-              onChange={(e) => onChange({ melee: e.target.value === "corpo" })}
-              className={fieldCls}
-            >
-              <option value="corpo">Corpo a corpo (+3 níveis)</option>
-              <option value="dist">À distância ({rules.rangedDistance})</option>
-            </select>
+              onChange={(val) => onChange({ melee: val === "corpo" })}
+              options={[
+                { value: "corpo", label: "Corpo a corpo (+3 níveis)" },
+                { value: "dist", label: `À distância (${rules.rangedDistance})` },
+              ]}
+              className="py-1 px-2 text-[11px] min-w-[148px]"
+            />
             {action.resolution === "tr" && (
-              <select
+              <CustomSelect
                 value={action.saveName}
-                onChange={(e) => onChange({ saveName: e.target.value })}
-                className={fieldCls}
-              >
-                {SAVING_THROWS.map((s) => (
-                  <option key={s.name} value={s.name}>TR {s.name}</option>
-                ))}
-              </select>
+                onChange={(val) => onChange({ saveName: val })}
+                options={SAVING_THROWS.map((s) => ({ value: s.name, label: `TR ${s.name}` }))}
+                className="py-1 px-2 text-[11px] min-w-[106px]"
+              />
             )}
           </>
         )}
 
-        <select
+        <CustomSelect
           value={action.attribute}
-          onChange={(e) => onChange({ attribute: e.target.value })}
-          className={fieldCls}
+          onChange={(val) => onChange({ attribute: val })}
+          options={ATTRIBUTE_KEYS.map((k) => ({ value: k, label: k }))}
           title="Atributo da ação"
-        >
-          {ATTRIBUTE_KEYS.map((k) => (
-            <option key={k} value={k}>{k}</option>
-          ))}
-        </select>
+          className="py-1 px-2 text-[11px] min-w-[68px]"
+        />
 
         {isAttack && (
           <input

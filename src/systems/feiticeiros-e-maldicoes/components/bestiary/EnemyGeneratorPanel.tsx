@@ -17,6 +17,7 @@ import {
   GeneratedEnemyStats,
 } from "../../data/bestiary";
 import { Zap, Plus, Check } from "lucide-react";
+import { CustomSelect } from "@/core/ui";
 
 interface EnemyGeneratorPanelProps {
   currentTraits: string;
@@ -107,54 +108,42 @@ export function EnemyGeneratorPanel({
           <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
             Patamar ({TIER_PLAYERS_RECOMMENDED[tier]})
           </label>
-          <select
+          <CustomSelect
             value={tier}
-            onChange={(e) => handleTierChange(e.target.value as EnemyTier)}
-            className="w-full px-2 py-1.5 rounded-lg bg-[#14161A] border border-[#23272F] text-zinc-100"
-          >
-            {ENEMY_TIERS.map((t) => (
-              <option key={t} value={t}>{t} ({TIER_PLAYERS_RECOMMENDED[t]})</option>
-            ))}
-          </select>
+            onChange={(val) => handleTierChange(val as EnemyTier)}
+            options={ENEMY_TIERS.map((t) => ({ value: t, label: `${t} (${TIER_PLAYERS_RECOMMENDED[t]})` }))}
+            className="text-xs py-1.5"
+          />
         </div>
 
         <div>
           <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Dificuldade</label>
-          <select
+          <CustomSelect
             value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as EnemyDifficulty)}
-            className="w-full px-2 py-1.5 rounded-lg bg-[#14161A] border border-[#23272F] text-zinc-100"
-          >
-            {ENEMY_DIFFICULTIES.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
+            onChange={(val) => setDifficulty(val as EnemyDifficulty)}
+            options={ENEMY_DIFFICULTIES.map((d) => ({ value: d, label: d }))}
+            className="text-xs py-1.5"
+          />
         </div>
 
         <div>
           <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Tamanho</label>
-          <select
+          <CustomSelect
             value={size}
-            onChange={(e) => setSize(e.target.value as EnemySize)}
-            className="w-full px-2 py-1.5 rounded-lg bg-[#14161A] border border-[#23272F] text-zinc-100"
-          >
-            {ENEMY_SIZES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
+            onChange={(val) => setSize(val as EnemySize)}
+            options={ENEMY_SIZES.map((s) => ({ value: s, label: s }))}
+            className="text-xs py-1.5"
+          />
         </div>
 
         <div className="col-span-2 sm:col-span-1">
           <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Origem</label>
-          <select
+          <CustomSelect
             value={originId}
-            onChange={(e) => setOriginId(e.target.value as EnemyOriginId)}
-            className="w-full px-2 py-1.5 rounded-lg bg-[#14161A] border border-[#23272F] text-zinc-100"
-          >
-            {ENEMY_ORIGINS.map((o) => (
-              <option key={o.id} value={o.id}>{o.name.split(" (")[0]}</option>
-            ))}
-          </select>
+            onChange={(val) => setOriginId(val as EnemyOriginId)}
+            options={ENEMY_ORIGINS.map((o) => ({ value: o.id, label: o.name.split(" (")[0] }))}
+            className="text-xs py-1.5"
+          />
         </div>
       </div>
 

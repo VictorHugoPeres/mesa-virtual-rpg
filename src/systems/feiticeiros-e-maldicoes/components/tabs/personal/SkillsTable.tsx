@@ -13,7 +13,7 @@ import {
 } from "@/systems/feiticeiros-e-maldicoes";
 import { formatCraftName, hasCraftInRecord } from "@/systems/feiticeiros-e-maldicoes/craftUtils";
 import { useDice } from "@/core/dice/DiceContext";
-import { useDialog } from "@/core/ui";
+import { useDialog, CustomSelect } from "@/core/ui";
 import { Search, Plus, Trash2, Hammer } from "lucide-react";
 
 interface SkillsTableProps {
@@ -123,15 +123,12 @@ export function SkillsTable({
           </div>
 
           <div className="flex items-center gap-1 bg-[#0B0C0E] border border-[#23272F] p-0.5 rounded-lg">
-            <select
+            <CustomSelect
               value={selectedCraft}
-              onChange={(e) => setSelectedCraft(e.target.value as CraftCategory)}
-              className="bg-transparent text-xs text-zinc-200 py-1 px-1.5 focus:outline-none"
-            >
-              {CRAFT_CATEGORIES.map((c) => (
-                <option key={c} value={c} className="bg-[#14161A] text-zinc-100">{c}</option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedCraft(val as CraftCategory)}
+              options={CRAFT_CATEGORIES.map((c) => ({ value: c, label: c }))}
+              className="min-w-[120px] border-0 bg-transparent py-1 text-xs"
+            />
             <button
               type="button"
               onClick={handleAddCraft}

@@ -9,6 +9,7 @@ import {
 } from "@/systems/feiticeiros-e-maldicoes";
 import type { InvocationAction, InvocationTrait } from "@/systems/feiticeiros-e-maldicoes/invocationSchema";
 import { useDice } from "@/core/dice/DiceContext";
+import { CustomSelect } from "@/core/ui";
 import { InvocationStatsGrid } from "./InvocationStatsGrid";
 import { InvocationActionsSection } from "./InvocationActionsSection";
 import { Trash2, Zap, Sparkles, Dices, Swords, CheckCircle2 } from "lucide-react";
@@ -117,31 +118,19 @@ export function InvocationCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <select
+            <CustomSelect
               value={inv.invocationType || "Shikigami"}
-              onChange={(e) => {
-                const val = e.target.value as InvocationType;
-                onUpdate(idx, (prev) => ({ ...prev, invocationType: val }));
-              }}
-              className="px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-300"
-            >
-              {INVOCATION_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
+              onChange={(val) => onUpdate(idx, (prev) => ({ ...prev, invocationType: val as InvocationType }))}
+              options={INVOCATION_TYPES.map((t) => ({ value: t, label: t }))}
+              className="py-0.5 px-2 text-[11px] min-w-[100px]"
+            />
 
-            <select
+            <CustomSelect
               value={INVOCATION_GRADES.includes(inv.grade as any) ? inv.grade : "4° Grau"}
-              onChange={(e) => {
-                const val = e.target.value;
-                onUpdate(idx, (prev) => ({ ...prev, grade: val }));
-              }}
-              className="px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-zinc-300"
-            >
-              {INVOCATION_GRADES.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
+              onChange={(val) => onUpdate(idx, (prev) => ({ ...prev, grade: val }))}
+              options={INVOCATION_GRADES.map((g) => ({ value: g, label: g }))}
+              className="py-0.5 px-2 text-[11px] min-w-[90px]"
+            />
 
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B0C0E] border border-[#23272F] text-sky-400 font-mono">
               <Zap className="w-3 h-3" />

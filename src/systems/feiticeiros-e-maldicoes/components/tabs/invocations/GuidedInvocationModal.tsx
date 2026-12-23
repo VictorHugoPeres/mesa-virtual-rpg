@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Portal } from "@/core/ui";
+import { Portal, CustomSelect } from "@/core/ui";
 import { ATTRIBUTE_KEYS, AttributeKey } from "../../../constants";
 import { getProficiencyBonus } from "../../../formulas";
 import {
@@ -186,28 +186,23 @@ export function GuidedInvocationModal({
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Tipo</label>
-                <select
+                <CustomSelect
                   value={invocationType}
-                  onChange={(e) => setInvocationType(e.target.value as InvocationType)}
-                  className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-100"
-                >
-                  {INVOCATION_TYPES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setInvocationType(val as InvocationType)}
+                  options={INVOCATION_TYPES.map((t) => ({ value: t, label: t }))}
+                />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Grau</label>
-                <select
+                <CustomSelect
                   value={grade}
-                  onChange={(e) => setGrade(e.target.value as InvocationGrade)}
-                  className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-[#0B0C0E] border border-[#23272F] text-zinc-100"
-                >
-                  {INVOCATION_GRADES.map((g) => (
-                    <option key={g} value={g}>{g} ({INVOCATION_GRADE_RULES[g].peCost} PE)</option>
-                  ))}
-                </select>
+                  onChange={(val) => setGrade(val as InvocationGrade)}
+                  options={INVOCATION_GRADES.map((g) => ({
+                    value: g,
+                    label: `${g} (${INVOCATION_GRADE_RULES[g].peCost} PE)`,
+                  }))}
+                />
               </div>
 
               <div className="flex items-end">
