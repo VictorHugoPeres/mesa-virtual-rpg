@@ -106,9 +106,9 @@ export function TelaoView({
     async function fetchInitial() {
       try {
         const [projRes, combatRes, mapRes] = await Promise.all([
-          fetch(`/api/campaigns/${campaignId}/projection`),
-          fetch(`/api/campaigns/${campaignId}/combat`),
-          fetch(`/api/campaigns/${campaignId}/maps/active`),
+          fetch(`/api/campaigns/${campaignId}/projection`, { cache: "no-store" }),
+          fetch(`/api/campaigns/${campaignId}/combat`, { cache: "no-store" }),
+          fetch(`/api/campaigns/${campaignId}/maps/active`, { cache: "no-store" }),
         ]);
 
         if (projRes.ok) {

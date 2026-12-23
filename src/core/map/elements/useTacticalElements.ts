@@ -38,21 +38,25 @@ export function useTacticalElements({ campaignId, maps }: UseTacticalElementsPro
 
   const { emit } = useCampaignSync({ campaignId, onEvent: handleSyncEvent });
 
-  // Inicializa ou sincroniza os elementos de cada mapa a partir de maps
+  // Inicializa ou sincroniza os elementos de cada mapa a partir de maps (sem sobrescrever edição pendente)
   useEffect(() => {
     setElementsByMap((prev) => {
       const next = { ...prev };
       let changed = false;
       for (const m of maps) {
-        if (!next[m.id]) {
-          try {
-            const parsed = m.elementsData ? JSON.parse(m.elementsData) : [];
-            next[m.id] = Array.isArray(parsed) ? parsed : [];
-            changed = true;
-          } catch {
-            next[m.id] = [];
-            changed = true;
-          }
+        if (saveTimersRef.current[m.id]) continue;
+        let parsedList: MapElement[] = [];
+        try {
+          const parsed = m.elementsData ? JSON.parse(m.elementsData) : [];
+          parsedList = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          parsedList = [];
+        }
+        const currentJson = next[m.id] ? JSON.stringify(next[m.id]) : null;
+        const incomingJson = JSON.stringify(parsedList);
+        if (currentJson !== incomingJson) {
+          next[m.id] = parsedList;
+          changed = true;
         }
       }
       return changed ? next : prev;

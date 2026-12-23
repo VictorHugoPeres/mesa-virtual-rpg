@@ -27,7 +27,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string; mapId: string }> }
 ) {
   try {
-    const { mapId } = await params;
+    const { id: campaignId, mapId } = await params;
     const body = await req.json();
 
     const updateData: Record<string, unknown> = {};
@@ -59,6 +59,54 @@ export async function PUT(
       where: { id: mapId },
       data: updateData,
     });
+
+    // Mantém campaign.activeMap sempre sincronizado com as alterações salvas
+    // (evita estado antigo/desalinhado ao dar F5 no Telão ou Celular).
+    try {
+      const campaign = await prisma.campaign.findUnique({
+        where: { id: campaignId },
+        select: { activeMap: true },
+      });
+
+      if (campaign?.activeMap) {
+        const activeObj = JSON.parse(campaign.activeMap);
+        const applyPatch = (target: Record<string, unknown>) => {
+          if (updateData.title !== undefined) target.title = updateData.title;
+          if (updateData.imageUrl !== undefined) target.imageUrl = updateData.imageUrl;
+          if (updateData.gridEnabled !== undefined) target.gridEnabled = updateData.gridEnabled;
+          if (updateData.gridSize !== undefined) target.gridSize = updateData.gridSize;
+          if (updateData.gridColor !== undefined) target.gridColor = updateData.gridColor;
+          if (updateData.gridOpacity !== undefined) target.gridOpacity = updateData.gridOpacity;
+          if (updateData.metersPerGrid !== undefined) target.metersPerGrid = updateData.metersPerGrid;
+          if (updateData.elementsData !== undefined) target.elementsData = updateData.elementsData;
+          if (updateData.fogData !== undefined) target.fogData = updateData.fogData;
+          if (updateData.cameraState !== undefined) {
+            try {
+              target.cameraState = JSON.parse(String(updateData.cameraState));
+            } catch {}
+          }
+        };
+
+        let activeChanged = false;
+        if (activeObj?.id === mapId) {
+          applyPatch(activeObj);
+          activeChanged = true;
+        }
+        if (activeObj?.secondaryMapData?.id === mapId) {
+          applyPatch(activeObj.secondaryMapData);
+          activeChanged = true;
+        }
+
+        if (activeChanged) {
+          await prisma.campaign.update({
+            where: { id: campaignId },
+            data: { activeMap: JSON.stringify(activeObj) },
+          });
+        }
+      }
+    } catch (syncErr) {
+      console.warn("Aviso ao sincronizar activeMap após PUT:", syncErr);
+    }
 
     return NextResponse.json({ map: updated });
   } catch (err) {

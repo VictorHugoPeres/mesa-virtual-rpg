@@ -161,17 +161,15 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
   function handleGridChange(updates: Partial<TacticalMapData>) {
     if (!currentEditingMap) return;
     const targetId = currentEditingMap.id;
+    const nextMaps = maps.map((m) => (m.id === targetId ? { ...m, ...updates } : m));
+    const updatedPrimary = nextMaps.find((m) => m.id === selectedMapId) || nextMaps[0];
+    const updatedSecondary = nextMaps.find((m) => m.id === secondaryMapId);
 
-    setMaps((prev) => {
-      const nextMaps = prev.map((m) => (m.id === targetId ? { ...m, ...updates } : m));
-      const updatedPrimary = nextMaps.find((m) => m.id === selectedMapId) || nextMaps[0];
-      const updatedSecondary = nextMaps.find((m) => m.id === secondaryMapId);
+    setMaps(nextMaps);
 
-      if (isProjected && updatedPrimary) {
-        broadcastMapState(updatedPrimary, true, undefined, undefined, updatedSecondary);
-      }
-      return nextMaps;
-    });
+    if (isProjected && updatedPrimary) {
+      broadcastMapState(updatedPrimary, true, undefined, undefined, updatedSecondary);
+    }
 
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {

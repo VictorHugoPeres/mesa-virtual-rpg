@@ -27,7 +27,10 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({ activeMap: parsed });
+    return NextResponse.json(
+      { activeMap: parsed },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("Erro ao buscar mapa ativo:", err);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });

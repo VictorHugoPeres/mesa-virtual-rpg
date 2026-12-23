@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback, MouseEvent, WheelEvent } from "react";
+import { useRef, useState, useEffect, useCallback, useId, MouseEvent, WheelEvent } from "react";
 import { CameraState } from "./mapTypes";
 
 interface MapCanvasProps {
@@ -35,6 +35,8 @@ export function MapCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const dragDistanceRef = useRef(0);
+  const rawGridId = useId();
+  const gridPatternId = `tactical-grid-${rawGridId.replace(/[^a-zA-Z0-9_-]/g, "")}-${gridSize}`;
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
@@ -133,7 +135,9 @@ export function MapCanvas({
     >
       {/* Camada Transformada por Zoom e Pan */}
       <div
-        className="absolute origin-top-left transition-transform duration-75 ease-out will-change-transform"
+        className={`absolute top-0 left-0 origin-top-left will-change-transform ${
+          interactive ? "transition-transform duration-75 ease-out" : ""
+        }`}
         style={{
           transform: `translate3d(${camera.panX}px, ${camera.panY}px, 0) scale(${camera.zoom})`,
         }}
@@ -152,6 +156,8 @@ export function MapCanvas({
               src={imageUrl}
               alt="Mapa Tático"
               draggable={false}
+              width={imageSize.width || undefined}
+              height={imageSize.height || undefined}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 const size = { width: img.naturalWidth, height: img.naturalHeight };
@@ -160,6 +166,11 @@ export function MapCanvas({
               }}
               onError={() => setImageError(true)}
               className="block max-w-none pointer-events-none shadow-2xl"
+              style={
+                imageSize.width && imageSize.height
+                  ? { width: `${imageSize.width}px`, height: `${imageSize.height}px` }
+                  : undefined
+              }
             />
 
             {/* Camada da Grade Vetorial (SVG Grid) - 100% presa dentro dos limites da imagem */}
@@ -171,7 +182,7 @@ export function MapCanvas({
               >
                 <defs>
                   <pattern
-                    id={`tactical-grid-${gridSize}`}
+                    id={gridPatternId}
                     width={gridSize}
                     height={gridSize}
                     patternUnits="userSpaceOnUse"
@@ -188,7 +199,7 @@ export function MapCanvas({
                 <rect
                   width="100%"
                   height="100%"
-                  fill={`url(#tactical-grid-${gridSize})`}
+                  fill={`url(#${gridPatternId})`}
                 />
               </svg>
             )}
