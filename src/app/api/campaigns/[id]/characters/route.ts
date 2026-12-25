@@ -1,10 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import {
-  createDefaultCharacter,
-  Specialization,
-  Origin,
-} from "@/systems/feiticeiros-e-maldicoes";
+import { getServerSystem } from "@/core/systems-registry/server";
 
 export async function GET(
   _req: Request,
@@ -37,8 +33,6 @@ export async function POST(
 
     const name = String(body.name || "").trim();
     const type = body.type === "THREAT" ? "THREAT" : body.type === "NPC" ? "NPC" : "PC";
-    const specialization = (body.specialization || "Lutador") as Specialization;
-    const origin = (body.origin || "Inato") as Origin;
 
     if (!name) {
       return NextResponse.json(
@@ -58,12 +52,18 @@ export async function POST(
       );
     }
 
+    const system = getServerSystem(campaign.systemId);
     let finalDataString: string;
     if (body.data) {
       finalDataString = typeof body.data === "string" ? body.data : JSON.stringify(body.data);
     } else {
-      const initialSheet = createDefaultCharacter(name, type === "THREAT" ? "NPC" : type, specialization, origin);
-      initialSheet.campaign = campaign.name;
+      const initialSheet = system.adapters.createDefaultCharacter(name, type, {
+        specialization: body.specialization,
+        origin: body.origin,
+      });
+      if (initialSheet && typeof initialSheet === "object" && "campaign" in initialSheet) {
+        (initialSheet as Record<string, unknown>).campaign = campaign.name;
+      }
       finalDataString = JSON.stringify(initialSheet);
     }
 

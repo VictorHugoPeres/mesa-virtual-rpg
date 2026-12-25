@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { DEFAULT_SYSTEM_ID, getServerSystem } from "@/core/systems-registry/server";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const name = String(body.name || "").trim();
-    const systemId = String(body.systemId || "feiticeiros-e-maldicoes");
+    const requestedSystemId = String(body.systemId || DEFAULT_SYSTEM_ID);
+    const systemId = getServerSystem(requestedSystemId).meta.id;
 
     if (!name) {
       return NextResponse.json(

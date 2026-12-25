@@ -35,25 +35,27 @@ export async function POST(
 
     // 1. Reverte na ficha SQLite (e emite CHARACTER_UPDATE via updateSheet)
     if (meta.characterId) {
-      await updateSheet(campaignId, meta.characterId, (sheet) => {
-        sheet.hp.current = meta.prevHp;
-        sheet.hp.temp = meta.prevTempHp;
-        return true;
-      });
+      await updateSheet(campaignId, meta.characterId, (sheet, adapters) =>
+        adapters.applyCombatDelta(sheet, {
+          currentHp: meta.prevHp,
+          tempHp: meta.prevTempHp,
+        })
+      );
     }
 
     // 2. Se foi invocação, restaura status/PV/ativo na ficha do dono
     if (meta.invocation) {
       const invMeta = meta.invocation;
-      await updateSheet(campaignId, invMeta.ownerCharacterId, (sheet) => {
-        const inv = sheet.invocations.find((i) => i.id === invMeta.invocationId);
-        if (!inv) return false;
-        inv.hpCurrent = invMeta.prevHpCurrent;
-        if (invMeta.prevIsActive !== undefined) inv.isActive = invMeta.prevIsActive;
-        if (invMeta.prevStatus !== undefined) inv.status = invMeta.prevStatus;
-        if (invMeta.prevFreeReturn !== undefined) inv.freeReturn = invMeta.prevFreeReturn;
-        if (invMeta.prevReturnsAtHalf !== undefined) inv.returnsAtHalf = invMeta.prevReturnsAtHalf;
-        return true;
+      await updateSheet(campaignId, invMeta.ownerCharacterId, (sheet, adapters) => {
+        if (!adapters.applyInvocationDelta) return false;
+        return adapters.applyInvocationDelta(sheet, {
+          invocationId: invMeta.invocationId,
+          hpCurrent: invMeta.prevHpCurrent,
+          isActive: invMeta.prevIsActive,
+          status: invMeta.prevStatus,
+          freeReturn: invMeta.prevFreeReturn,
+          returnsAtHalf: invMeta.prevReturnsAtHalf,
+        });
       });
     }
 

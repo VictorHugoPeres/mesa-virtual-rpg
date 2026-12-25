@@ -95,6 +95,7 @@ export interface SystemAdapters<TData = any> {
     name: string;
     hpCurrent: number;
     hpMax: number;
+    defense?: number;
     isActive?: boolean;
     status?: "DISMISSED" | "ACTIVE" | "EXORCISED";
     freeReturn?: boolean;

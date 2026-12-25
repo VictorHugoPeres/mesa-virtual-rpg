@@ -157,6 +157,7 @@ export const feiticeirosServerPlugin: SystemServerPlugin<FMCharacterData> = {
         name: inv.name,
         hpCurrent: inv.hpCurrent,
         hpMax: inv.hpMax,
+        defense: inv.ca,
         isActive: inv.isActive,
         status: inv.status,
         freeReturn: inv.freeReturn,

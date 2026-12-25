@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { syncBus } from "@/core/sync/eventEmitter";
 import { CombatState, combatToTvData } from "@/core/initiative/initiativeTypes";
-import { FMCharacterData, parseCharacterData } from "@/systems/feiticeiros-e-maldicoes";
+import { getServerSystem } from "@/core/systems-registry/server";
+import type { SystemAdapters } from "@/core/systems-registry/types";
 import { generateId } from "@/lib/id";
 
 // ────────────────────────────────────────────
@@ -18,7 +19,7 @@ export function emitCombatUpdate(campaignId: string, combat: CombatState) {
   });
 }
 
-export function emitCharacterUpdate(campaignId: string, characterId: string, name: string, data: FMCharacterData) {
+export function emitCharacterUpdate(campaignId: string, characterId: string, name: string, data: unknown) {
   syncBus.emit(`campaign:${campaignId}`, {
     id: generateId("char"),
     type: "CHARACTER_UPDATE",
@@ -50,18 +51,22 @@ export async function saveCombat(campaignId: string, combat: CombatState) {
 }
 
 /**
- * Carrega a ficha, aplica a alteração e, se algo mudou, salva e notifica.
- * `mutate` devolve true quando alterou a ficha.
+ * Carrega a ficha pelo systemId da campanha, aplica a alteração via callback
+ * agnóstico (recebendo os adapters do sistema) e, se algo mudou, salva e notifica.
  */
 export async function updateSheet(
   campaignId: string,
   characterId: string,
-  mutate: (sheet: FMCharacterData) => boolean
-): Promise<FMCharacterData | null> {
-  const char = await prisma.character.findUnique({ where: { id: characterId } });
+  mutate: (sheet: any, adapters: SystemAdapters) => boolean
+): Promise<unknown | null> {
+  const char = await prisma.character.findUnique({
+    where: { id: characterId },
+    include: { campaign: { select: { systemId: true } } },
+  });
   if (!char) return null;
-  const sheet = parseCharacterData(char.data);
-  if (!mutate(sheet)) return sheet;
+  const system = getServerSystem(char.campaign?.systemId);
+  const sheet = system.adapters.parseCharacter(char.data);
+  if (!mutate(sheet, system.adapters)) return sheet;
   await prisma.character.update({
     where: { id: characterId },
     data: { data: JSON.stringify(sheet) },
@@ -72,35 +77,27 @@ export async function updateSheet(
 
 /**
  * Sincroniza PV/PE dos participantes do combate de volta para as fichas
- * (personagens e invocações de personagens).
+ * (personagens e invocações opcionais de sistemas que suportam invocações).
  */
 export async function syncParticipantsToSheets(campaignId: string, combat: CombatState) {
   for (const p of combat.participants) {
     try {
       if (p.characterId) {
-        await updateSheet(campaignId, p.characterId, (sheet) => {
-          let changed = false;
-          if (sheet.hp.current !== p.currentHp) {
-            sheet.hp.current = p.currentHp;
-            changed = true;
-          }
-          if (p.tempHp !== undefined && sheet.hp.temp !== p.tempHp) {
-            sheet.hp.temp = p.tempHp;
-            changed = true;
-          }
-          if (p.currentEnergy !== undefined && sheet.energy.current !== p.currentEnergy) {
-            sheet.energy.current = p.currentEnergy;
-            changed = true;
-          }
-          return changed;
-        });
+        await updateSheet(campaignId, p.characterId, (sheet, adapters) =>
+          adapters.applyCombatDelta(sheet, {
+            currentHp: p.currentHp,
+            tempHp: p.tempHp,
+            currentEnergy: p.currentEnergy,
+          })
+        );
       } else if (p.invocation) {
         const { ownerCharacterId, invocationId } = p.invocation;
-        await updateSheet(campaignId, ownerCharacterId, (sheet) => {
-          const inv = sheet.invocations.find((i) => i.id === invocationId);
-          if (!inv || inv.hpCurrent === p.currentHp) return false;
-          inv.hpCurrent = p.currentHp;
-          return true;
+        await updateSheet(campaignId, ownerCharacterId, (sheet, adapters) => {
+          if (!adapters.applyInvocationDelta) return false;
+          return adapters.applyInvocationDelta(sheet, {
+            invocationId,
+            hpCurrent: p.currentHp,
+          });
         });
       }
     } catch (err) {

@@ -101,13 +101,15 @@ export async function applyCombatEffect(
     if (!char) return null;
     let applied: ReturnType<typeof computeEffect> | null = null;
     let prevHpState: HpState | null = null;
-    await updateSheet(campaignId, charId, (sheet) => {
-      const hp: HpState = { current: sheet.hp.current, max: sheet.hp.max, temp: sheet.hp.temp ?? 0 };
+    await updateSheet(campaignId, charId, (sheet, adapters) => {
+      const stats = adapters.extractCombatStats(sheet);
+      const hp: HpState = { current: stats.currentHp, max: stats.maxHp, temp: stats.tempHp };
       prevHpState = hp;
       applied = computeEffect(hp, amount, mode);
-      sheet.hp.current = applied.next.current;
-      sheet.hp.temp = applied.next.temp;
-      return true;
+      return adapters.applyCombatDelta(sheet, {
+        currentHp: applied.next.current,
+        tempHp: applied.next.temp,
+      });
     });
     if (!applied || !prevHpState) return null;
     const res = applied as ReturnType<typeof computeEffect>;
@@ -150,13 +152,15 @@ export async function applyCombatEffect(
   let result: ReturnType<typeof computeEffect> | null = null;
 
   if (target.characterId) {
-    await updateSheet(campaignId, target.characterId, (sheet) => {
-      hp = { current: sheet.hp.current, max: sheet.hp.max, temp: sheet.hp.temp ?? 0 };
+    await updateSheet(campaignId, target.characterId, (sheet, adapters) => {
+      const stats = adapters.extractCombatStats(sheet);
+      hp = { current: stats.currentHp, max: stats.maxHp, temp: stats.tempHp };
       prevHp = { ...hp };
       result = computeEffect(hp, amount, mode);
-      sheet.hp.current = result.next.current;
-      sheet.hp.temp = result.next.temp;
-      return true;
+      return adapters.applyCombatDelta(sheet, {
+        currentHp: result.next.current,
+        tempHp: result.next.temp,
+      });
     });
   }
   if (!result) result = computeEffect(hp, amount, mode);
@@ -172,31 +176,31 @@ export async function applyCombatEffect(
   let invocationUndo: EffectUndoMeta["invocation"];
   if (target.invocation) {
     const { ownerCharacterId, invocationId } = target.invocation;
-    await updateSheet(campaignId, ownerCharacterId, (sheet) => {
-      const inv = sheet.invocations.find((i) => i.id === invocationId);
-      if (!inv) return false;
+    await updateSheet(campaignId, ownerCharacterId, (sheet, adapters) => {
+      if (!adapters.getInvocationSnapshot || !adapters.applyInvocationDelta) return false;
+      const snap = adapters.getInvocationSnapshot(sheet, invocationId);
+      if (!snap) return false;
       invocationUndo = {
         ownerCharacterId,
         invocationId,
-        prevHpCurrent: inv.hpCurrent,
-        prevIsActive: inv.isActive,
-        prevStatus: inv.status,
-        prevFreeReturn: inv.freeReturn,
-        prevReturnsAtHalf: inv.returnsAtHalf,
+        prevHpCurrent: snap.hpCurrent,
+        prevIsActive: snap.isActive,
+        prevStatus: snap.status,
+        prevFreeReturn: snap.freeReturn,
+        prevReturnsAtHalf: snap.returnsAtHalf,
       };
-      inv.hpCurrent = next.current;
-      if (invocationStatus) {
-        inv.isActive = false;
-        inv.freeReturn = false;
-        if (invocationStatus === "exorcizada") {
-          inv.status = "EXORCISED";
-          inv.returnsAtHalf = false;
-        } else {
-          inv.status = "DISMISSED";
-          inv.returnsAtHalf = true;
-        }
-      }
-      return true;
+      return adapters.applyInvocationDelta(sheet, {
+        invocationId,
+        hpCurrent: next.current,
+        ...(invocationStatus
+          ? {
+              isActive: false,
+              freeReturn: false,
+              status: invocationStatus === "exorcizada" ? "EXORCISED" : "DISMISSED",
+              returnsAtHalf: invocationStatus !== "exorcizada",
+            }
+          : {}),
+      });
     });
   }
 

@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { syncBus } from "@/core/sync/eventEmitter";
-import {
-  parseCharacterData,
-  FMCharacterDataSchema,
-} from "@/systems/feiticeiros-e-maldicoes";
+import { getServerSystem } from "@/core/systems-registry/server";
 import { CombatState, combatToTvData } from "@/core/initiative/initiativeTypes";
 import { generateId } from "@/lib/id";
 
@@ -26,7 +23,8 @@ export async function GET(
       );
     }
 
-    const sheet = parseCharacterData(character.data);
+    const system = getServerSystem(character.campaign?.systemId);
+    const sheet = system.adapters.parseCharacter(character.data);
     return NextResponse.json({ character, sheet });
   } catch (error) {
     console.error("Erro ao buscar personagem:", error);
@@ -47,6 +45,7 @@ export async function PUT(
 
     const existing = await prisma.character.findUnique({
       where: { id },
+      include: { campaign: { select: { systemId: true } } },
     });
 
     if (!existing) {
@@ -56,8 +55,10 @@ export async function PUT(
       );
     }
 
-    // Valida os dados da ficha com Zod
-    const validatedData = FMCharacterDataSchema.parse(body.data);
+    const system = getServerSystem(existing.campaign?.systemId);
+    // Valida e migra os dados da ficha pelo adapter do sistema
+    const validatedData = system.adapters.parseCharacter(body.data);
+    const combatStats = system.adapters.extractCombatStats(validatedData);
     const updatedName = body.name ? String(body.name).trim() : existing.name;
     const updatedType = body.type ? String(body.type) : existing.type;
     const updatedAvatarUrl =
@@ -104,10 +105,19 @@ export async function PUT(
 
           combatState.participants = combatState.participants.map((p) => {
             if (p.invocation?.ownerCharacterId === id) {
-              const inv = validatedData.invocations.find((i) => i.id === p.invocation!.invocationId);
-              if (!inv) return p;
+              const snap = system.adapters.getInvocationSnapshot?.(
+                validatedData,
+                p.invocation.invocationId
+              );
+              if (!snap) return p;
               combatChanged = true;
-              return { ...p, name: inv.name, currentHp: inv.hpCurrent, maxHp: inv.hpMax, defense: inv.ca };
+              return {
+                ...p,
+                name: snap.name,
+                currentHp: snap.hpCurrent,
+                maxHp: snap.hpMax,
+                defense: snap.defense ?? p.defense,
+              };
             }
             const sameName = !p.characterId && !p.invocation && p.name.toLowerCase() === updatedName.toLowerCase();
             if (p.characterId === id || sameName) {
@@ -115,12 +125,12 @@ export async function PUT(
               return {
                 ...p,
                 name: updatedName,
-                currentHp: validatedData.hp.current,
-                maxHp: validatedData.hp.max,
-                tempHp: validatedData.hp.temp ?? 0,
-                currentEnergy: validatedData.energy.current,
-                maxEnergy: validatedData.energy.max,
-                defense: validatedData.defense?.total ?? p.defense,
+                currentHp: combatStats.currentHp,
+                maxHp: combatStats.maxHp,
+                tempHp: combatStats.tempHp,
+                currentEnergy: combatStats.currentEnergy ?? p.currentEnergy,
+                maxEnergy: combatStats.maxEnergy ?? p.maxEnergy,
+                defense: combatStats.defense ?? p.defense,
               };
             }
             return p;
