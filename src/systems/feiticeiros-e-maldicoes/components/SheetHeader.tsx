@@ -216,7 +216,21 @@ export function SheetHeader({
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              const originalTitle = document.title;
+              const safeName = (name || "Personagem").replace(/[\\/:*?"<>|]+/g, "").trim() || "Personagem";
+              document.title = `Ficha - ${safeName}`;
+              let restored = false;
+              const restore = () => {
+                if (restored) return;
+                restored = true;
+                document.title = originalTitle;
+                window.removeEventListener("afterprint", restore);
+              };
+              window.addEventListener("afterprint", restore);
+              window.print();
+              setTimeout(restore, 1500);
+            }}
             className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-lg bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] text-zinc-200 hover:text-white transition-colors cursor-pointer"
             title="Imprimir ou exportar ficha em PDF"
           >

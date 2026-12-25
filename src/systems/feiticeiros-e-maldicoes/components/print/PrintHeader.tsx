@@ -192,12 +192,15 @@ export function PrintHeader({ name, type, avatarUrl, data }: PrintHeaderProps) {
           const mod = getModifier(val);
           const displayKey = key === "DEX" ? "DES" : key;
           return (
-            <div key={key} className="border border-zinc-400 rounded py-1.5 px-1">
-              <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-600">
-                {displayKey} • {ATTRIBUTE_LABELS[key]}
+            <div key={key} className="border border-zinc-400 rounded py-1.5 px-1 flex flex-col items-center justify-between">
+              <div className="text-[10px] font-black uppercase tracking-wider text-zinc-900 leading-none">
+                {displayKey}
               </div>
-              <div className="text-lg font-black text-zinc-900 leading-tight">{val}</div>
-              <div className="text-[11px] font-bold text-zinc-700 border-t border-zinc-200 mt-0.5 pt-0.5">
+              <div className="text-[8px] font-semibold uppercase text-zinc-500 leading-tight truncate max-w-full mt-0.5">
+                {ATTRIBUTE_LABELS[key]}
+              </div>
+              <div className="text-lg font-black text-zinc-900 leading-tight mt-0.5">{val}</div>
+              <div className="text-[11px] font-bold text-zinc-700 border-t border-zinc-200 mt-0.5 pt-0.5 w-full">
                 {fmtMod(mod)}
               </div>
             </div>

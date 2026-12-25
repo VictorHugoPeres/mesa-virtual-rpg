@@ -156,9 +156,9 @@ export function PrintSkillsAndWeapons({ data }: PrintSkillsAndWeaponsProps) {
                 >
                   <div className="flex items-baseline justify-between gap-2 font-bold text-zinc-900">
                     <span>{feat.name}</span>
-                    {feat.cost && (
+                    {feat.cost && feat.cost.trim() && feat.cost.trim() !== "-" && feat.cost.trim() !== "—" && (
                       <span className="text-[8.5px] font-mono text-zinc-600 shrink-0">
-                        {feat.cost}
+                        {feat.cost.trim()}
                       </span>
                     )}
                   </div>
