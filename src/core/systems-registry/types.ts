@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { HealthStatus } from "@/core/sync/syncTypes";
-import type { CompendiumEntry } from "@/core/compendium/compendiumData";
+import type { CompendiumEntry } from "@/core/compendium/types";
 
 export type SystemDiceMode = "d20_modifier" | "dice_pool" | "custom";
 

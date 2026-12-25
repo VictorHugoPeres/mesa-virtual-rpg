@@ -12,6 +12,7 @@ import { MasterBestiaryWrapper } from "@/components/MasterBestiaryWrapper";
 import { MasterAudioSection } from "@/core/audio/MasterAudioSection";
 import { MasterMapWrapper } from "@/core/map/MasterMapWrapper";
 import { isMasterPinEnabled, requireMasterPage } from "@/lib/auth/masterPin";
+import { getServerSystem } from "@/core/systems-registry/server";
 
 export const dynamic = "force-dynamic";
 
@@ -49,10 +50,7 @@ export default async function MasterPage({
     });
   }
 
-  const systemLabel =
-    campaign.systemId === "feiticeiros-e-maldicoes"
-      ? "Feiticeiros e Maldições"
-      : campaign.systemId;
+  const systemLabel = getServerSystem(campaign.systemId).meta.name;
 
   // Separa jogadores das ameaças do bestiário
   const playerCharacters = campaign.characters.filter((c) => c.type !== "THREAT");
@@ -70,7 +68,7 @@ export default async function MasterPage({
           <span className="font-semibold text-xs tracking-wide">Campanhas</span>
         </Link>
 
-        <CampaignMasterToolbar campaignId={campaign.id} pinEnabled={pinEnabled} />
+        <CampaignMasterToolbar campaignId={campaign.id} systemId={campaign.systemId} pinEnabled={pinEnabled} />
       </div>
 
       {/* Header da campanha */}
@@ -99,6 +97,7 @@ export default async function MasterPage({
       {/* 1. Tracker de Iniciativa e Combate */}
       <InitiativePanel
         campaignId={campaign.id}
+        systemId={campaign.systemId}
         characters={campaign.characters}
       />
 
@@ -111,7 +110,7 @@ export default async function MasterPage({
               <User className="w-4 h-4 text-zinc-400" />
               Personagens da Campanha ({playerCharacters.length})
             </h2>
-            <NewCharacterModal campaignId={campaign.id} />
+            <NewCharacterModal campaignId={campaign.id} systemId={campaign.systemId} />
           </div>
 
           {playerCharacters.length === 0 ? (
@@ -126,6 +125,7 @@ export default async function MasterPage({
                 <CampaignCharacterCard
                   key={char.id}
                   campaignId={campaign.id}
+                  systemId={campaign.systemId}
                   char={char}
                 />
               ))}
@@ -152,6 +152,7 @@ export default async function MasterPage({
       {/* Gaveta do Bestiário de Ameaças */}
       <MasterBestiaryWrapper
         campaignId={campaign.id}
+        systemId={campaign.systemId}
         characters={campaign.characters}
       />
 
@@ -160,7 +161,7 @@ export default async function MasterPage({
 
       {/* Footer */}
       <footer className="mt-12 pt-6 border-t border-[var(--border-default)] text-center text-xs text-[var(--text-muted)]">
-        Painel do Mestre — Feiticeiros e Maldições RPG
+        Painel do Mestre — {systemLabel} RPG
       </footer>
     </main>
   );

@@ -4,12 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { CustomSelect } from "@/core/ui";
-import {
-  SPECIALIZATIONS,
-  ORIGINS,
-  Specialization,
-  Origin,
-} from "@/systems/feiticeiros-e-maldicoes";
 
 interface QuickCharacterFormProps {
   campaignId: string;
@@ -25,8 +19,6 @@ export function QuickCharacterForm({
   const router = useRouter();
   const [name, setName] = useState("");
   const [type, setType] = useState<"PC" | "NPC">("PC");
-  const [specialization, setSpecialization] = useState<Specialization>("Lutador");
-  const [origin, setOrigin] = useState<Origin>("Inato");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,8 +36,6 @@ export function QuickCharacterForm({
         body: JSON.stringify({
           name: name.trim(),
           type,
-          specialization,
-          origin,
         }),
       });
 
@@ -81,7 +71,7 @@ export function QuickCharacterForm({
         <input
           type="text"
           required
-          placeholder="Ex: Megumi Fushiguro, Aoi Todo..."
+          placeholder="Ex: Novo Personagem..."
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-default)]
@@ -90,41 +80,17 @@ export function QuickCharacterForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-            Tipo
-          </label>
-          <CustomSelect
-            value={type}
-            onChange={(val) => setType(val as "PC" | "NPC")}
-            options={[
-              { value: "PC", label: "Jogador (PC)" },
-              { value: "NPC", label: "NPC / Ameaça" },
-            ]}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-            Origem
-          </label>
-          <CustomSelect
-            value={origin}
-            onChange={(val) => setOrigin(val as Origin)}
-            options={ORIGINS.map((o) => ({ value: o, label: o }))}
-          />
-        </div>
-      </div>
-
       <div>
         <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
-          Especialização Inicial
+          Tipo
         </label>
         <CustomSelect
-          value={specialization}
-          onChange={(val) => setSpecialization(val as Specialization)}
-          options={SPECIALIZATIONS.map((s) => ({ value: s, label: s }))}
+          value={type}
+          onChange={(val) => setType(val as "PC" | "NPC")}
+          options={[
+            { value: "PC", label: "Jogador (PC)" },
+            { value: "NPC", label: "NPC / Ameaça" },
+          ]}
         />
       </div>
 

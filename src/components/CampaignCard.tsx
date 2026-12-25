@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Users, Calendar, Trash2 } from "lucide-react";
 import { useDialog } from "@/core/ui";
 import { ExportBackupButton } from "@/components/ExportBackupButton";
+import { getSystemDisplayName } from "@/core/systems-registry/server";
 
 interface CampaignCardProps {
   campaign: {
@@ -23,10 +24,7 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
   const { confirm, toast } = useDialog();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const systemLabel =
-    campaign.systemId === "feiticeiros-e-maldicoes"
-      ? "Feiticeiros e Maldições"
-      : campaign.systemId;
+  const systemLabel = getSystemDisplayName(campaign.systemId);
 
   async function handleDelete(e: React.MouseEvent) {
     e.preventDefault();

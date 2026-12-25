@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Loader2 } from "lucide-react";
 import { Portal, CustomSelect } from "@/core/ui";
+import { DEFAULT_SYSTEM_ID, listSystems } from "@/core/systems-registry";
 
 export function NewCampaignModal() {
+  const systems = listSystems();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
-  const [systemId, setSystemId] = useState("feiticeiros-e-maldicoes");
+  const [systemId, setSystemId] = useState(DEFAULT_SYSTEM_ID);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
@@ -99,12 +101,10 @@ export function NewCampaignModal() {
                 <CustomSelect
                   value={systemId}
                   onChange={setSystemId}
-                  options={[
-                    {
-                      value: "feiticeiros-e-maldicoes",
-                      label: "Feiticeiros e Maldições (F&M v2.5)",
-                    },
-                  ]}
+                  options={systems.map((sys) => ({
+                    value: sys.meta.id,
+                    label: `${sys.meta.name} (${sys.meta.shortName})`,
+                  }))}
                 />
               </div>
 

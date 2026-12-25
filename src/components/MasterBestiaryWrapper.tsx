@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BestiaryDrawer } from "@/systems/feiticeiros-e-maldicoes/components/bestiary/BestiaryDrawer";
+import { getSystem } from "@/core/systems-registry";
 import { useRouter } from "next/navigation";
 
 interface CharacterSummary {
@@ -13,15 +13,18 @@ interface CharacterSummary {
 
 interface MasterBestiaryWrapperProps {
   campaignId: string;
+  systemId?: string;
   characters: CharacterSummary[];
 }
 
 export function MasterBestiaryWrapper({
   campaignId,
+  systemId,
   characters,
 }: MasterBestiaryWrapperProps) {
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
+  const BestiaryDrawer = getSystem(systemId).components.BestiaryDrawer;
 
   useEffect(() => {
     function handleOpen() {
@@ -30,6 +33,8 @@ export function MasterBestiaryWrapper({
     window.addEventListener("open-bestiary", handleOpen);
     return () => window.removeEventListener("open-bestiary", handleOpen);
   }, []);
+
+  if (!BestiaryDrawer) return null;
 
   return (
     <BestiaryDrawer

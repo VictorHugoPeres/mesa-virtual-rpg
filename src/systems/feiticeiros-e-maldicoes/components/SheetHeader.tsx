@@ -150,7 +150,7 @@ export function SheetHeader({
 
         <button
           type="button"
-          onClick={openCompendium}
+          onClick={() => openCompendium("feiticeiros-e-maldicoes")}
           className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium
                      bg-[#14161A] hover:bg-[#1A1D24] border border-[#23272F] hover:border-white/20 text-zinc-200 hover:text-white
                      transition-all cursor-pointer shadow-xs active:scale-95 group"

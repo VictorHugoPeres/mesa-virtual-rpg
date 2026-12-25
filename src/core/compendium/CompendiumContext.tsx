@@ -4,7 +4,9 @@ import { createContext, useContext, useState, ReactNode } from "react";
 
 interface CompendiumContextValue {
   isCompendiumOpen: boolean;
-  openCompendium: () => void;
+  systemId: string | null;
+  setSystemId: (id: string | null) => void;
+  openCompendium: (systemId?: string) => void;
   closeCompendium: () => void;
   toggleCompendium: () => void;
 }
@@ -13,12 +15,18 @@ const CompendiumContext = createContext<CompendiumContextValue | null>(null);
 
 export function CompendiumProvider({ children }: { children: ReactNode }) {
   const [isCompendiumOpen, setIsCompendiumOpen] = useState(false);
+  const [systemId, setSystemId] = useState<string | null>(null);
 
   return (
     <CompendiumContext.Provider
       value={{
         isCompendiumOpen,
-        openCompendium: () => setIsCompendiumOpen(true),
+        systemId,
+        setSystemId,
+        openCompendium: (id?: string) => {
+          if (id) setSystemId(id);
+          setIsCompendiumOpen(true);
+        },
         closeCompendium: () => setIsCompendiumOpen(false),
         toggleCompendium: () => setIsCompendiumOpen((prev) => !prev),
       }}

@@ -5,10 +5,31 @@ import Link from "next/link";
 import { Skull, Swords, ExternalLink, Shield, Heart, Zap, X, Dices } from "lucide-react";
 import { Portal } from "@/core/ui";
 import { useDice } from "@/core/dice/DiceContext";
-import { FMCharacterData, parseCharacterData } from "@/systems/feiticeiros-e-maldicoes/schemas";
-import { ATTRIBUTE_KEYS } from "@/systems/feiticeiros-e-maldicoes/constants";
-import { getModifier } from "@/systems/feiticeiros-e-maldicoes/formulas";
+import { getSystem } from "@/core/systems-registry";
 import { buildThreatAttackRequest, buildThreatDamageRequest } from "./threatRollHelpers";
+
+interface GenericWeaponItem {
+  name: string;
+  attackBonus: number;
+  damage: string;
+  critical?: string;
+  range?: string;
+}
+
+interface GenericThreatData {
+  grade?: string;
+  hp?: { max?: number };
+  defense?: { total?: number };
+  movement?: number;
+  attributes?: Record<string, number>;
+  weapons?: GenericWeaponItem[];
+  features?: { name: string; description?: string }[];
+  [key: string]: unknown;
+}
+
+function getAttrMod(val: number) {
+  return Math.floor((val - 10) / 2);
+}
 
 interface CampaignCharItem {
   id: string;
@@ -19,6 +40,7 @@ interface CampaignCharItem {
 
 interface ThreatCombatDrawerProps {
   campaignId: string;
+  systemId?: string;
   isOpen: boolean;
   onClose: () => void;
   characterId?: string;
@@ -28,6 +50,7 @@ interface ThreatCombatDrawerProps {
 
 export function ThreatCombatDrawer({
   campaignId,
+  systemId,
   isOpen,
   onClose,
   characterId,
@@ -35,7 +58,8 @@ export function ThreatCombatDrawer({
   participantName,
 }: ThreatCombatDrawerProps) {
   const { openRoller } = useDice();
-  const [charData, setCharData] = useState<FMCharacterData | null>(null);
+  const system = getSystem(systemId);
+  const [charData, setCharData] = useState<GenericThreatData | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -43,7 +67,7 @@ export function ThreatCombatDrawer({
 
     if (character && character.data) {
       try {
-        setCharData(parseCharacterData(character.data));
+        setCharData(system.adapters.parseCharacter(character.data) as GenericThreatData);
         return;
       } catch (err) {
         console.warn("Erro ao fazer parse dos dados da ameaça:", err);
@@ -56,13 +80,13 @@ export function ThreatCombatDrawer({
         .then((res) => res.json())
         .then((data) => {
           if (data.character && data.character.data) {
-            setCharData(parseCharacterData(data.character.data));
+            setCharData(system.adapters.parseCharacter(data.character.data) as GenericThreatData);
           }
         })
         .catch((err) => console.warn("Erro ao buscar dados da ameaça:", err))
         .finally(() => setLoading(false));
     }
-  }, [isOpen, character, characterId]);
+  }, [isOpen, character, characterId, system]);
 
   if (!isOpen) return null;
 
@@ -157,9 +181,8 @@ export function ThreatCombatDrawer({
               <div>
                 <span className="block text-[11px] font-bold text-zinc-400 mb-1.5">Atributos</span>
                 <div className="grid grid-cols-6 gap-1 text-center">
-                  {ATTRIBUTE_KEYS.map((k) => {
-                    const val = charData.attributes?.[k] ?? 10;
-                    const mod = getModifier(val);
+                  {Object.entries(charData.attributes || {}).map(([k, val]) => {
+                    const mod = getAttrMod(val ?? 10);
                     return (
                       <div key={k} className="bg-zinc-900/90 py-1.5 px-1 rounded-lg border border-white/10">
                         <span className="block text-[9px] text-zinc-400 font-bold">{k}</span>

@@ -1,6 +1,6 @@
 import type { SystemServerPlugin } from "@/core/systems-registry/types";
 import { CONDITION_LIST, getHealthStatus } from "@/core/initiative/initiativeTypes";
-import { COMPENDIUM_ENTRIES } from "@/core/compendium/compendiumData";
+import { COMPENDIUM_ENTRIES } from "./data/compendium/compendiumData";
 import {
   ATTRIBUTE_KEYS,
   type Origin,

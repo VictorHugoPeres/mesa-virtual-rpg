@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X, User, Skull, Plus, Sparkles } from "lucide-react";
 import { Portal } from "@/core/ui";
 import { CombatParticipant } from "./initiativeTypes";
-import { parseCharacterData } from "@/systems/feiticeiros-e-maldicoes/schemas";
+import { getSystem } from "@/core/systems-registry";
 import { CustomCombatantTab } from "./CustomCombatantTab";
 import { generateId } from "@/lib/id";
 
@@ -21,6 +21,7 @@ interface AddCombatantModalProps {
   characters: CampaignCharItem[];
   existingParticipants: CombatParticipant[];
   onAddParticipant: (participant: CombatParticipant) => void;
+  systemId?: string;
 }
 
 export function AddCombatantModal({
@@ -29,8 +30,10 @@ export function AddCombatantModal({
   characters,
   existingParticipants,
   onAddParticipant,
+  systemId,
 }: AddCombatantModalProps) {
   const [tab, setTab] = useState<"pcs" | "threats" | "custom">("pcs");
+  const system = getSystem(systemId);
 
   if (!isOpen) return null;
 
@@ -48,11 +51,12 @@ export function AddCombatantModal({
     let maxPe: number | undefined = undefined;
 
     try {
-      const parsed = parseCharacterData(char.data);
-      hp = parsed.hp.max || 20;
-      def = parsed.defense.total || 10;
-      initBonus = parsed.initiative || 0;
-      maxPe = parsed.energy?.max;
+      const parsed = system.adapters.parseCharacter(char.data);
+      const stats = system.adapters.extractCombatStats(parsed);
+      hp = stats.maxHp || 20;
+      def = stats.defense || 10;
+      initBonus = stats.initiativeBonus || 0;
+      maxPe = stats.maxEnergy;
     } catch {}
 
     const participant: CombatParticipant = {
@@ -81,11 +85,12 @@ export function AddCombatantModal({
     let maxPe: number | undefined = undefined;
 
     try {
-      const parsed = parseCharacterData(char.data);
-      hp = parsed.hp.max || 30;
-      def = parsed.defense.total || 12;
-      initBonus = parsed.initiative || 0;
-      maxPe = parsed.energy?.max;
+      const parsed = system.adapters.parseCharacter(char.data);
+      const stats = system.adapters.extractCombatStats(parsed);
+      hp = stats.maxHp || 30;
+      def = stats.defense || 12;
+      initBonus = stats.initiativeBonus || 0;
+      maxPe = stats.maxEnergy;
     } catch {}
 
     const existingCount = existingParticipants.filter(
@@ -183,10 +188,11 @@ export function AddCombatantModal({
                   let def = 10;
                   let initBonus = 0;
                   try {
-                    const parsed = parseCharacterData(char.data);
-                    hp = parsed.hp.max;
-                    def = parsed.defense.total;
-                    initBonus = parsed.initiative;
+                    const parsed = system.adapters.parseCharacter(char.data);
+                    const stats = system.adapters.extractCombatStats(parsed);
+                    hp = stats.maxHp;
+                    def = stats.defense;
+                    initBonus = stats.initiativeBonus;
                   } catch {}
 
                   return (
@@ -229,10 +235,12 @@ export function AddCombatantModal({
                   let def = 10;
                   let grade = "Ameaça";
                   try {
-                    const parsed = parseCharacterData(threat.data);
-                    hp = parsed.hp.max;
-                    def = parsed.defense.total;
-                    grade = parsed.grade || "Ameaça";
+                    const parsed = system.adapters.parseCharacter(threat.data);
+                    const stats = system.adapters.extractCombatStats(parsed);
+                    const summary = system.adapters.extractCardSummary?.(parsed);
+                    hp = stats.maxHp;
+                    def = stats.defense;
+                    grade = summary?.grade || "Ameaça";
                   } catch {}
 
                   return (

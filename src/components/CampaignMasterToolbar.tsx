@@ -8,6 +8,7 @@ import { LanQrCodeModal } from "@/core/player/LanQrCodeModal";
 import { SessionJournalDrawer } from "@/core/sessions/SessionJournalDrawer";
 import { ExportBackupButton } from "@/components/ExportBackupButton";
 import { MasterLockButton } from "@/components/MasterLockButton";
+import { getSystem } from "@/core/systems-registry";
 import {
   Dices,
   History,
@@ -21,14 +22,16 @@ import {
 
 interface CampaignMasterToolbarProps {
   campaignId: string;
+  systemId?: string;
   pinEnabled?: boolean;
 }
 
-export function CampaignMasterToolbar({ campaignId, pinEnabled = false }: CampaignMasterToolbarProps) {
+export function CampaignMasterToolbar({ campaignId, systemId, pinEnabled = false }: CampaignMasterToolbarProps) {
   const { openRoller, openHistory } = useDice();
   const { openCompendium } = useCompendium();
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isJournalOpen, setIsJournalOpen] = useState(false);
+  const hasBestiary = Boolean(getSystem(systemId).components.BestiaryDrawer);
 
   // Estilo padronizado e coeso para botões da toolbar (Superfície Neutra + Ícones Sutis)
   const btnStyle =
@@ -59,15 +62,17 @@ export function CampaignMasterToolbar({ campaignId, pinEnabled = false }: Campai
             <span>Som</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("open-bestiary"))}
-            className={`${btnStyle} group`}
-            title="Abrir Bestiário de Ameaças"
-          >
-            <Skull className="w-3.5 h-3.5 text-rose-400 group-hover:text-rose-300 transition-colors" />
-            <span>Bestiário</span>
-          </button>
+          {hasBestiary && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("open-bestiary"))}
+              className={`${btnStyle} group`}
+              title="Abrir Bestiário de Ameaças"
+            >
+              <Skull className="w-3.5 h-3.5 text-rose-400 group-hover:text-rose-300 transition-colors" />
+              <span>Bestiário</span>
+            </button>
+          )}
         </div>
 
         <div className="h-4 w-px bg-[#23272F] mx-0.5 hidden sm:block" />
@@ -111,7 +116,7 @@ export function CampaignMasterToolbar({ campaignId, pinEnabled = false }: Campai
 
           <button
             type="button"
-            onClick={openCompendium}
+            onClick={() => openCompendium(systemId)}
             className={`${btnStyle} group`}
             title="Abrir Compêndio de Regras"
           >

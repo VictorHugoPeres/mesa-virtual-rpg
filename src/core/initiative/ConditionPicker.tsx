@@ -3,18 +3,24 @@
 import { useState, useRef, useEffect } from "react";
 import { Plus, X, Check } from "lucide-react";
 import { CONDITION_LIST } from "./initiativeTypes";
+import type { SystemConditionMeta } from "@/core/systems-registry/types";
 
 interface ConditionPickerProps {
   activeConditions: string[];
+  availableConditions?: readonly (string | SystemConditionMeta)[];
   onAdd: (condition: string) => void;
   onRemove: (condition: string) => void;
 }
 
 export function ConditionPicker({
   activeConditions,
+  availableConditions,
   onAdd,
   onRemove,
 }: ConditionPickerProps) {
+  const conditions = (availableConditions ?? CONDITION_LIST).map((c) =>
+    typeof c === "string" ? c : c.name
+  );
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -90,7 +96,7 @@ export function ConditionPicker({
           </div>
 
           <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto pr-0.5">
-            {CONDITION_LIST.map((cond) => {
+            {conditions.map((cond) => {
               const isActive = activeConditions.includes(cond);
               return (
                 <button

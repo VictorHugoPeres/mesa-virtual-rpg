@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { DuplicateCharacterButton } from "@/components/DuplicateCharacterButton";
-import {
-  parseCharacterData,
-  ATTRIBUTE_LABELS,
-  getModifier,
-  AttributeKey,
-} from "@/systems/feiticeiros-e-maldicoes";
+import { getServerSystem } from "@/core/systems-registry/server";
 
 interface CampaignCharacterCardProps {
   campaignId: string;
+  systemId?: string;
   char: {
     id: string;
     name: string;
@@ -19,15 +15,27 @@ interface CampaignCharacterCardProps {
   };
 }
 
+const COLOR_MAP: Record<string, string> = {
+  rose: "#f43f5e",
+  sky: "#38bdf8",
+  violet: "#a855f7",
+  amber: "#f59e0b",
+  emerald: "#10b981",
+  zinc: "#d4d4d8",
+};
+
 export function CampaignCharacterCard({
   campaignId,
+  systemId,
   char,
 }: CampaignCharacterCardProps) {
-  let sheet;
+  const system = getServerSystem(systemId);
+  let summary = null;
   try {
-    sheet = parseCharacterData(char.data);
+    const parsed = system.adapters.parseCharacter(char.data);
+    summary = system.adapters.extractCardSummary?.(parsed) ?? null;
   } catch {
-    sheet = null;
+    summary = null;
   }
 
   return (
@@ -53,9 +61,10 @@ export function CampaignCharacterCard({
               </h3>
               <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 shrink-0" />
             </div>
-            {sheet && (
+            {summary?.subtitle && (
               <p className="text-xs text-zinc-400 mt-0.5 truncate">
-                Nível {sheet.level} · {sheet.specialization} · {sheet.grade}
+                {summary.subtitle}
+                {summary.grade ? ` · ${summary.grade}` : ""}
               </p>
             )}
           </div>
@@ -74,61 +83,61 @@ export function CampaignCharacterCard({
         </div>
       </div>
 
-      {sheet && (
+      {summary && (
         <>
           {/* Barras de recursos */}
           <div className="grid grid-cols-3 gap-3 mb-3">
-            <ResourceMini
-              label="PV"
-              current={sheet.hp.current}
-              max={sheet.hp.max}
-              color="#f43f5e"
-            />
-            <ResourceMini
-              label="PE"
-              current={sheet.energy.current}
-              max={sheet.energy.max}
-              color="#38bdf8"
-            />
-            <ResourceMini
-              label="Defesa"
-              current={sheet.defense.total}
-              max={null}
-              color="#d4d4d8"
-            />
+            {summary.resources.slice(0, 2).map((res) => (
+              <ResourceMini
+                key={res.label}
+                label={res.label}
+                current={res.current}
+                max={res.max}
+                color={COLOR_MAP[res.colorClass || "sky"] || "#38bdf8"}
+              />
+            ))}
+            {summary.defense !== undefined && (
+              <ResourceMini
+                label="Defesa"
+                current={summary.defense}
+                max={null}
+                color="#d4d4d8"
+              />
+            )}
           </div>
 
           {/* Atributos compactos */}
-          <div className="grid grid-cols-6 gap-1 text-center">
-            {(
-              Object.entries(ATTRIBUTE_LABELS) as [AttributeKey, string][]
-            ).map(([key]) => {
-              const val = sheet.attributes[key] ?? 10;
-              const mod = getModifier(val);
-              return (
-                <div
-                  key={key}
-                  className="py-1 rounded-lg bg-[#0B0C0E] border border-[#23272F]"
-                >
-                  <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                    {key}
-                  </p>
-                  <p className="text-xs font-bold text-zinc-200">{val}</p>
-                  <p
-                    className={`text-[11px] font-medium ${
-                      mod > 0
-                        ? "text-emerald-400"
-                        : mod < 0
-                        ? "text-rose-400"
-                        : "text-zinc-400"
-                    }`}
+          {summary.attributes && summary.attributes.length > 0 && (
+            <div className="grid grid-cols-6 gap-1 text-center">
+              {summary.attributes.map((attr) => {
+                const mod = attr.mod;
+                return (
+                  <div
+                    key={attr.key}
+                    className="py-1 rounded-lg bg-[#0B0C0E] border border-[#23272F]"
                   >
-                    {mod >= 0 ? `+${mod}` : mod}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+                    <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                      {attr.key}
+                    </p>
+                    <p className="text-xs font-bold text-zinc-200">{attr.value}</p>
+                    {mod !== undefined && (
+                      <p
+                        className={`text-[11px] font-medium ${
+                          mod > 0
+                            ? "text-emerald-400"
+                            : mod < 0
+                            ? "text-rose-400"
+                            : "text-zinc-400"
+                        }`}
+                      >
+                        {mod >= 0 ? `+${mod}` : mod}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
     </Link>

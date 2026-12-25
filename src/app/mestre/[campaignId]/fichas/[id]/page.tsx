@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { SheetView } from "@/systems/feiticeiros-e-maldicoes/components/SheetView";
 import { requireMasterPage } from "@/lib/auth/masterPin";
+import { SheetViewRouter } from "@/components/SheetViewRouter";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,8 @@ export default async function CharacterSheetPage({
   }
 
   return (
-    <SheetView
+    <SheetViewRouter
+      systemId={character.campaign?.systemId}
       characterId={character.id}
       campaignId={campaignId}
       initialName={character.name}

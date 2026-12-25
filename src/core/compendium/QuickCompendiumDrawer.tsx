@@ -2,25 +2,31 @@
 
 import { useState } from "react";
 import { Portal } from "@/core/ui";
-import {
-  COMPENDIUM_CATEGORIES,
-  COMPENDIUM_ENTRIES,
-  CompendiumEntry,
-} from "./compendiumData";
+import { getSystem } from "@/core/systems-registry";
+import { DEFAULT_COMPENDIUM_CATEGORIES } from "./types";
+import { useCompendium } from "./CompendiumContext";
 import { BookOpen, X, Search, Shield, Flame, Skull, Activity, Swords, GraduationCap } from "lucide-react";
 
 interface QuickCompendiumDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  systemId?: string | null;
 }
 
-export function QuickCompendiumDrawer({ isOpen, onClose }: QuickCompendiumDrawerProps) {
+export function QuickCompendiumDrawer({ isOpen, onClose, systemId: propSystemId }: QuickCompendiumDrawerProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("todos");
   const [search, setSearch] = useState("");
+  const { systemId: ctxSystemId } = useCompendium();
 
   if (!isOpen) return null;
 
-  const filteredEntries = COMPENDIUM_ENTRIES.filter((item) => {
+  const system = getSystem(propSystemId ?? ctxSystemId);
+  const entries = system.adapters.getCompendiumEntries?.() ?? [];
+  const categories = DEFAULT_COMPENDIUM_CATEGORIES.filter((cat) =>
+    entries.some((e) => e.category === cat.id)
+  );
+
+  const filteredEntries = entries.filter((item) => {
     const matchesCategory =
       selectedCategory === "todos" || item.category === selectedCategory;
     const matchesSearch =
@@ -50,7 +56,7 @@ export function QuickCompendiumDrawer({ isOpen, onClose }: QuickCompendiumDrawer
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-amber-400" />
-              <h3 className="font-bold text-base text-white">Compêndio Rápido Jujutsu</h3>
+              <h3 className="font-bold text-base text-white">Compêndio — {system.meta.shortName}</h3>
             </div>
             <button
               type="button"
@@ -86,7 +92,7 @@ export function QuickCompendiumDrawer({ isOpen, onClose }: QuickCompendiumDrawer
             >
               Todos
             </button>
-            {COMPENDIUM_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -109,7 +115,11 @@ export function QuickCompendiumDrawer({ isOpen, onClose }: QuickCompendiumDrawer
           {filteredEntries.length === 0 ? (
             <div className="py-16 text-center text-xs text-[var(--text-muted)]">
               <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-30" />
-              <p>Nenhuma regra encontrada para &quot;{search}&quot;.</p>
+              <p>
+                {entries.length === 0
+                  ? "Este sistema ainda não possui entradas de compêndio."
+                  : `Nenhuma regra encontrada para "${search}".`}
+              </p>
             </div>
           ) : (
             filteredEntries.map((item) => (

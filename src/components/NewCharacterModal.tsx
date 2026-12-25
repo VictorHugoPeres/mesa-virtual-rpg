@@ -4,15 +4,23 @@ import { useState } from "react";
 import { UserPlus, X, Wand2, FileText, Sparkles, ChevronRight } from "lucide-react";
 import { Portal } from "@/core/ui";
 import { QuickCharacterForm } from "./QuickCharacterForm";
-import { CharacterWizardModal } from "@/systems/feiticeiros-e-maldicoes/components/wizard/CharacterWizardModal";
+import { getSystem } from "@/core/systems-registry";
 
-export function NewCharacterModal({ campaignId }: { campaignId: string }) {
+export function NewCharacterModal({
+  campaignId,
+  systemId,
+}: {
+  campaignId: string;
+  systemId?: string;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<"choice" | "quick">("choice");
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const system = getSystem(systemId);
+  const WizardModal = system.components.CharacterWizard;
 
   function handleOpen() {
-    setMode("choice");
+    setMode(WizardModal ? "choice" : "quick");
     setIsOpen(true);
   }
 
@@ -116,12 +124,14 @@ export function NewCharacterModal({ campaignId }: { campaignId: string }) {
         </Portal>
       )}
 
-      {/* Modal do Criador Guiado */}
-      <CharacterWizardModal
-        isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
-        campaignId={campaignId}
-      />
+      {/* Modal do Criador Guiado (se o sistema fornecer) */}
+      {WizardModal && (
+        <WizardModal
+          isOpen={isWizardOpen}
+          onClose={() => setIsWizardOpen(false)}
+          campaignId={campaignId}
+        />
+      )}
     </>
   );
 }

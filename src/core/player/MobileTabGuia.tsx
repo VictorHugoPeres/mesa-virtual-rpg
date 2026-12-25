@@ -1,19 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import {
-  COMPENDIUM_CATEGORIES,
-  COMPENDIUM_ENTRIES,
-  CompendiumEntry,
-} from "@/core/compendium/compendiumData";
+import { getSystem } from "@/core/systems-registry";
+import { DEFAULT_COMPENDIUM_CATEGORIES } from "@/core/compendium/types";
 import { Search, BookOpen, ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
 
-export function MobileTabGuia() {
+export function MobileTabGuia({ systemId }: { systemId?: string | null } = {}) {
   const [selectedCategory, setSelectedCategory] = useState<string>("iniciantes");
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>("d20-como-funciona");
 
-  const filteredEntries = COMPENDIUM_ENTRIES.filter((item) => {
+  const entries = getSystem(systemId).adapters.getCompendiumEntries?.() ?? [];
+  const COMPENDIUM_CATEGORIES = DEFAULT_COMPENDIUM_CATEGORIES.filter((cat) =>
+    entries.some((e) => e.category === cat.id)
+  );
+
+  const filteredEntries = entries.filter((item) => {
     const matchesCategory =
       selectedCategory === "todos" || item.category === selectedCategory;
     const matchesSearch =

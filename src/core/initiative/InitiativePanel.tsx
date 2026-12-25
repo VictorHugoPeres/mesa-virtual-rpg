@@ -8,7 +8,7 @@ import { generateId } from "@/lib/id";
 import { ParticipantRow } from "./ParticipantRow";
 import { InitiativeControls } from "./InitiativeControls";
 import { ThreatCombatDrawer } from "./ThreatCombatDrawer";
-import { FMCharacterData } from "@/systems/feiticeiros-e-maldicoes/schemas";
+import { getSystem } from "@/core/systems-registry";
 
 interface CampaignCharItem {
   id: string;
@@ -20,12 +20,14 @@ interface CampaignCharItem {
 
 interface InitiativePanelProps {
   campaignId: string;
+  systemId?: string;
   characters: CampaignCharItem[];
 }
 
-export function InitiativePanel({ campaignId, characters }: InitiativePanelProps) {
+export function InitiativePanel({ campaignId, systemId, characters }: InitiativePanelProps) {
   const [combatState, setCombatState] = useState<CombatState>(EMPTY_COMBAT);
   const [selectedThreat, setSelectedThreat] = useState<CombatParticipant | null>(null);
+  const system = getSystem(systemId);
 
   const handleSyncEvent = useCallback((event: any) => {
     if (event.type === "INITIATIVE_UPDATE" && event.payload) {
@@ -82,10 +84,11 @@ export function InitiativePanel({ campaignId, characters }: InitiativePanelProps
       const customEv = e as CustomEvent<{
         threatName: string;
         threatId: string;
-        charData: FMCharacterData;
+        charData: unknown;
       }>;
       if (!customEv.detail) return;
       const { threatName, threatId, charData } = customEv.detail;
+      const stats = system.adapters.extractCombatStats(charData);
 
       setCombatState((prev) => {
         const existingCount = prev.participants.filter(
@@ -101,12 +104,12 @@ export function InitiativePanel({ campaignId, characters }: InitiativePanelProps
           type: "THREAT",
           characterId: threatId,
           initiative: 0,
-          initiativeBonus: charData.initiative || 0,
-          maxHp: charData.hp?.max || 20,
-          currentHp: charData.hp?.max || 20,
-          maxEnergy: charData.energy?.max,
-          currentEnergy: charData.energy?.max,
-          defense: charData.defense?.total ?? 10,
+          initiativeBonus: stats.initiativeBonus || 0,
+          maxHp: stats.maxHp || 20,
+          currentHp: stats.maxHp || 20,
+          maxEnergy: stats.maxEnergy,
+          currentEnergy: stats.maxEnergy,
+          defense: stats.defense ?? 10,
           conditions: [],
           isVisible: true,
           avatarUrl: characters.find((c) => c.id === threatId)?.avatarUrl ?? null,
