@@ -1,9 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireMasterApi } from "@/lib/auth/masterPin";
 import fs from "fs/promises";
 import path from "path";
 
+const ALLOWED_EXTENSIONS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+  ".svg",
+  ".mp3",
+  ".wav",
+  ".ogg",
+  ".m4a",
+  ".webm",
+]);
+
+const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
+
 export async function POST(req: NextRequest) {
+  const denied = await requireMasterApi();
+  if (denied) return denied;
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
@@ -19,12 +39,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const ext = (path.extname(file.name) || ".png").toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return NextResponse.json(
+        { error: `Extensão de arquivo não permitida (${ext}).` },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: "Arquivo excede o limite máximo permitido de 20 MB." },
+        { status: 413 }
+      );
+    }
+
     // Sanitiza e gera nome único para o arquivo
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const ext = path.extname(file.name) || ".png";
-    const baseName = path.basename(file.name, ext);
+    const baseName = path.basename(file.name, path.extname(file.name));
     const sanitizedBase = baseName
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "") // remove acentos

@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
             label: log.label ?? null,
             isCritical: log.isCritical,
             isFumble: log.isFumble,
+            effectMeta: log.effectMeta ?? null,
             createdAt: log.createdAt ? new Date(log.createdAt) : new Date(),
           },
         });

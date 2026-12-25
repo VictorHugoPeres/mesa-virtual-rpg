@@ -56,6 +56,7 @@ export const CampaignBackupSchema = z.object({
         label: z.string().nullable().optional(),
         isCritical: z.boolean().default(false),
         isFumble: z.boolean().default(false),
+        effectMeta: z.string().nullable().optional(),
         createdAt: z.string().optional(),
       })
     )

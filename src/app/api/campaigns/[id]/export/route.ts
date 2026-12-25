@@ -74,6 +74,7 @@ export async function GET(
         label: d.label,
         isCritical: d.isCritical,
         isFumble: d.isFumble,
+        effectMeta: d.effectMeta ?? null,
         createdAt: d.createdAt.toISOString(),
       })),
       mediaAssets: campaign.mediaAssets.map((m) => ({

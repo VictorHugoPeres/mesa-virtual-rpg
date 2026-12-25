@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireMasterApi } from "@/lib/auth/masterPin";
 
 export async function GET(
   _req: NextRequest,
@@ -26,6 +27,9 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; mapId: string }> }
 ) {
+  const denied = await requireMasterApi();
+  if (denied) return denied;
+
   try {
     const { id: campaignId, mapId } = await params;
     const body = await req.json();
@@ -119,6 +123,9 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string; mapId: string }> }
 ) {
+  const denied = await requireMasterApi();
+  if (denied) return denied;
+
   try {
     const { mapId } = await params;
     await prisma.tacticalMap.delete({
