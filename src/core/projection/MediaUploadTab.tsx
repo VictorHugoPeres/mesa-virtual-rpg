@@ -49,7 +49,8 @@ export function MediaUploadTab({ campaignId, onSuccess }: MediaUploadTabProps) {
       });
 
       if (!res.ok) {
-        throw new Error("Falha ao realizar upload da imagem");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Falha ao realizar upload da imagem");
       }
 
       setFile(null);
