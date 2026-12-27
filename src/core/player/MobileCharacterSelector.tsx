@@ -2,19 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { User, Shield, Heart, Activity, Sparkles, ChevronRight, ArrowLeft } from "lucide-react";
-import { parseCharacterData } from "@/systems/feiticeiros-e-maldicoes";
+import { User, Heart, Activity, Sparkles, ChevronRight, ArrowLeft } from "lucide-react";
+import { getSystem } from "@/core/systems-registry";
 import { BrandLogo } from "@/components/BrandLogo";
-
-// Importação dinâmica para não travar o carregamento inicial no celular
-const CharacterWizardModal = dynamic(
-  () =>
-    import("@/systems/feiticeiros-e-maldicoes/components/wizard/CharacterWizardModal").then(
-      (mod) => mod.CharacterWizardModal
-    ),
-  { ssr: false }
-);
 
 interface PCItem {
   id: string;
@@ -26,15 +16,19 @@ interface PCItem {
 interface MobileCharacterSelectorProps {
   campaignId: string;
   campaignName: string;
+  systemId?: string;
   characters: PCItem[];
 }
 
 export function MobileCharacterSelector({
   campaignId,
   campaignName,
+  systemId,
   characters,
 }: MobileCharacterSelectorProps) {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const system = getSystem(systemId);
+  const WizardModal = system.components.CharacterWizard;
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-zinc-100 p-4 flex flex-col max-w-lg mx-auto">
@@ -78,17 +72,16 @@ export function MobileCharacterSelector({
           </div>
         ) : (
           characters.map((char) => {
-            let sheet;
+            let summary = null;
             try {
-              sheet = parseCharacterData(char.data);
+              const parsed = system.adapters.parseCharacter(char.data);
+              summary = system.adapters.extractCardSummary?.(parsed) ?? null;
             } catch {
-              sheet = null;
+              summary = null;
             }
 
-            const hpCurrent = sheet?.hp?.current ?? 0;
-            const hpMax = sheet?.hp?.max ?? 0;
-            const peCurrent = sheet?.energy?.current ?? 0;
-            const peMax = sheet?.energy?.max ?? 0;
+            const res1 = summary?.resources?.[0];
+            const res2 = summary?.resources?.[1];
 
             return (
               <Link
@@ -97,39 +90,39 @@ export function MobileCharacterSelector({
                 className="block p-4 rounded-2xl bg-[#14161A] border border-[#23272F] hover:border-white/20 hover:bg-[#1A1D24] transition-colors shadow-sm"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="w-11 h-11 rounded-xl bg-rose-600/10 border border-rose-500/20 flex items-center justify-center text-rose-400 font-black text-base shrink-0">
                       {char.name.slice(0, 2).toUpperCase()}
                     </div>
-                    <div>
-                      <h3 className="font-bold text-sm text-zinc-100 leading-tight">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-zinc-100 leading-tight truncate">
                         {char.name}
                       </h3>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400">
-                        <span className="text-rose-400 font-medium">
-                          {sheet?.specialization || "Lutador"}
-                        </span>
-                        <span>•</span>
-                        <span>{sheet?.origin || "Inato"}</span>
-                        <span>•</span>
-                        <span>Nvl {sheet?.level || 1}</span>
-                      </div>
+                      {summary?.subtitle && (
+                        <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                          {summary.subtitle}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-zinc-400 shrink-0" />
                 </div>
 
                 {/* Mini Stats Bar */}
-                {sheet && (
+                {(res1 || res2) && (
                   <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-[#23272F] text-[11px]">
-                    <div className="flex items-center gap-1.5 text-rose-300 font-semibold">
-                      <Heart className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>PV: {hpCurrent}/{hpMax}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sky-300 font-semibold">
-                      <Activity className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                      <span>PE: {peCurrent}/{peMax}</span>
-                    </div>
+                    {res1 && (
+                      <div className="flex items-center gap-1.5 text-rose-300 font-semibold">
+                        <Heart className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <span>{res1.label}: {res1.current}/{res1.max}</span>
+                      </div>
+                    )}
+                    {res2 && (
+                      <div className="flex items-center gap-1.5 text-sky-300 font-semibold">
+                        <Activity className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        <span>{res2.label}: {res2.current}/{res2.max}</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </Link>
@@ -138,21 +131,23 @@ export function MobileCharacterSelector({
         )}
       </div>
 
-      {/* Botão Criar Novo Personagem */}
-      <div className="pt-2 pb-4">
-        <button
-          type="button"
-          onClick={() => setIsWizardOpen(true)}
-          className="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4" />
-          Criar Novo Personagem (Guiado)
-        </button>
-      </div>
+      {/* Botão Criar Novo Personagem (se o sistema fornecer Criador Guiado) */}
+      {WizardModal && (
+        <div className="pt-2 pb-4">
+          <button
+            type="button"
+            onClick={() => setIsWizardOpen(true)}
+            className="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            Criar Novo Personagem (Guiado)
+          </button>
+        </div>
+      )}
 
       {/* Renderizado apenas quando aberto */}
-      {isWizardOpen && (
-        <CharacterWizardModal
+      {WizardModal && isWizardOpen && (
+        <WizardModal
           isOpen={isWizardOpen}
           onClose={() => setIsWizardOpen(false)}
           campaignId={campaignId}

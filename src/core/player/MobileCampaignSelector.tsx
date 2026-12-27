@@ -66,7 +66,7 @@ export function MobileCampaignSelector({ campaigns }: MobileCampaignSelectorProp
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                       <span className="inline-flex items-center gap-1 text-zinc-300">
                         <BookOpen className="w-3 h-3 text-zinc-500" />
-                        {campaign.system || "Feiticeiros & Maldições"}
+                        {campaign.system}
                       </span>
                       <span className="text-zinc-600">•</span>
                       <span className="inline-flex items-center gap-1">

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { MobileCampaignSelector } from "@/core/player/MobileCampaignSelector";
+import { getSystemDisplayName } from "@/core/systems-registry/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,7 @@ export default async function MobileCampaignsPage() {
   const items = campaigns.map((c) => ({
     id: c.id,
     name: c.name,
-    system:
-      c.systemId === "feiticeiros-e-maldicoes"
-        ? "Feiticeiros & Maldições"
-        : c.systemId,
+    system: getSystemDisplayName(c.systemId),
     createdAt: c.createdAt.toISOString(),
     pcCount: c.characters.length,
   }));

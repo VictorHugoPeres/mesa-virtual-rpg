@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { parseCharacterData } from "@/systems/feiticeiros-e-maldicoes";
+import { getServerSystem } from "@/core/systems-registry/server";
 import { MobilePlayerWorkspace } from "@/core/player/MobilePlayerWorkspace";
 
 interface PageProps {
@@ -14,15 +14,19 @@ export default async function MobileCharacterPage({ params }: PageProps) {
 
   const character = await prisma.character.findFirst({
     where: { id: characterId, campaignId },
+    include: { campaign: { select: { systemId: true } } },
   });
 
   if (!character) {
     notFound();
   }
 
+  const systemId = character.campaign?.systemId;
+  const system = getServerSystem(systemId);
+
   let sheet;
   try {
-    sheet = parseCharacterData(character.data);
+    sheet = system.adapters.parseCharacter(character.data);
   } catch (err) {
     console.error("Erro ao fazer parse da ficha:", err);
     notFound();
@@ -31,6 +35,7 @@ export default async function MobileCharacterPage({ params }: PageProps) {
   return (
     <MobilePlayerWorkspace
       campaignId={campaignId}
+      systemId={systemId}
       characterId={character.id}
       characterName={character.name}
       initialAvatarUrl={character.avatarUrl}

@@ -13,7 +13,7 @@ export default async function MobileCampaignPage({ params }: PageProps) {
 
   const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, systemId: true },
   });
 
   if (!campaign) {
@@ -31,6 +31,7 @@ export default async function MobileCampaignPage({ params }: PageProps) {
     <MobileCharacterSelector
       campaignId={campaign.id}
       campaignName={campaign.name}
+      systemId={campaign.systemId}
       characters={characters}
     />
   );
