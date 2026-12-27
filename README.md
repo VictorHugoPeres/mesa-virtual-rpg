@@ -95,6 +95,7 @@ mesa-virtual-rpg/
 │   │   └── jogador/           # Portal Mobile dos Jogadores
 │   ├── components/            # Componentes globais de UI, toolbar do mestre e formulários
 │   ├── core/                  # NÚCLEO UNIVERSAL (Agnóstico a qualquer sistema de RPG)
+│   │   ├── systems-registry/  # Registro plugável multi-sistema (SystemPlugin)
 │   │   ├── audio/             # Player de áudio, soundboard e sincronização sonora
 │   │   ├── compendium/        # Gaveta de regras rápidas e pesquisa
 │   │   ├── dice/              # Rolador digital 2D, parser de dados e histórico
@@ -113,7 +114,11 @@ mesa-virtual-rpg/
 │           ├── schemas.ts     # Validação de dados via Zod
 │           └── types.ts       # Definições TypeScript dos personagens
 └── docs/                      # Documentação técnica e regras de apoio
+    └── COMO_CRIAR_UM_SISTEMA.md # Guia passo a passo para adicionar novos RPGs
 ```
+
+### 🔌 Arquitetura Multi-Sistema Plugável
+O núcleo do **D20** é 100% desacoplado das regras de um RPG específico. Qualquer novo sistema (D&D 5e, Ordem Paranormal, 3DeT Victory, Tormenta20 ou sistema próprio) pode ser adicionado copiando `src/systems/_template/` e registrando em `src/core/systems-registry/`. Consulte o guia completo em [docs/COMO_CRIAR_UM_SISTEMA.md](docs/COMO_CRIAR_UM_SISTEMA.md).
 
 ---
 
