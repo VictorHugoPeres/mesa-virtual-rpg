@@ -16,7 +16,7 @@ import { useTacticalRuler } from "./ruler/useTacticalRuler";
 import { useMapBroadcast } from "./useMapBroadcast";
 import { useCampaignSync } from "../sync/useCampaignSync";
 import { useDice } from "../dice/DiceContext";
-import { Portal } from "@/core/ui";
+import { Portal, useDialog } from "@/core/ui";
 
 interface CampaignCharItem {
   id: string;
@@ -52,6 +52,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
 
   const { emit } = useCampaignSync({ campaignId });
   const { openRoller } = useDice();
+  const { confirm, toast } = useDialog();
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const cameraSyncTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -106,9 +107,11 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
       ]);
       if (mapsRes.ok) {
         const data = await mapsRes.json();
-        const list = data.maps || [];
+        const list: TacticalMapData[] = data.maps || [];
         setMaps(list);
-        if (list.length > 0 && !selectedMapId) setSelectedMapId(list[0].id);
+        setSelectedMapId((prev) =>
+          prev && list.some((m) => m.id === prev) ? prev : list[0]?.id || ""
+        );
       }
       if (charsRes.ok) {
         const data = await charsRes.json();
@@ -117,7 +120,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
     } catch (err) {
       console.warn("Erro ao carregar mapas ou personagens:", err);
     }
-  }, [campaignId, selectedMapId]);
+  }, [campaignId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -144,12 +147,14 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
 
     async function checkActiveMap() {
       try {
-        const res = await fetch(`/api/campaigns/${campaignId}/maps/active`);
+        const res = await fetch(`/api/campaigns/${campaignId}/maps/active`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         if (data.activeMap?.isProjected) {
           setIsProjected(true);
-          if (data.activeMap.id) setSelectedMapId(data.activeMap.id);
+          if (data.activeMap.id) {
+            setSelectedMapId((prev) => prev || data.activeMap.id);
+          }
           if (data.activeMap.displayMode) setDisplayMode(data.activeMap.displayMode);
           if (data.activeMap.labelMode) setLabelMode(data.activeMap.labelMode);
           if (data.activeMap.secondaryMapId) setSecondaryMapId(data.activeMap.secondaryMapId);
@@ -159,7 +164,51 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
       }
     }
     checkActiveMap();
+    // Executa apenas ao abrir o workspace ou trocar de campanha (nunca ao trocar de mapa)
   }, [isOpen, campaignId, loadMaps]);
+
+  async function handleDeleteMap(mapId: string) {
+    const target = maps.find((m) => m.id === mapId);
+    if (!target) return;
+
+    const ok = await confirm({
+      title: "Excluir Mapa",
+      message: `Deseja excluir permanentemente o mapa "${target.title}"? Todos os tokens, props e névoa deste mapa serão removidos.`,
+      confirmText: "Excluir",
+      cancelText: "Cancelar",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    try {
+      const res = await fetch(`/api/campaigns/${campaignId}/maps/${mapId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "Falha ao excluir o mapa.");
+        return;
+      }
+
+      if (isProjected && (selectedMapId === mapId || secondaryMapId === mapId)) {
+        setIsProjected(false);
+        broadcastMapState(target, false);
+      }
+
+      const remaining = maps.filter((m) => m.id !== mapId);
+      setMaps(remaining);
+      if (selectedMapId === mapId) {
+        setSelectedMapId(remaining[0]?.id || "");
+        setActiveEditSlot(1);
+      }
+      if (secondaryMapId === mapId) {
+        setSecondaryMapId("");
+      }
+      toast.success(`Mapa "${target.title}" excluído.`);
+    } catch {
+      toast.error("Erro ao excluir o mapa.");
+    }
+  }
 
   function handleGridChange(updates: Partial<TacticalMapData>) {
     if (!currentEditingMap) return;
@@ -256,6 +305,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
           setIsProjected(false);
         }}
         onOpenAddModal={() => setShowAddModal(true)}
+        onDeleteSelectedMap={primaryMap ? () => handleDeleteMap(primaryMap.id) : undefined}
         onOpenElementsDrawer={() => setShowElementsDrawer(true)}
         isProjected={isProjected}
         onToggleProjection={() => {

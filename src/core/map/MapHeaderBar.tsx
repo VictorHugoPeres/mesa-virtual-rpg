@@ -10,15 +10,18 @@ import {
   Users,
   Swords,
   Dices,
+  Trash2,
 } from "lucide-react";
 import { TacticalMapData, MapDisplayMode } from "./mapTypes";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CustomSelect } from "@/core/ui";
 
 interface MapHeaderBarProps {
   maps: TacticalMapData[];
   selectedMapId: string;
   onSelectMapId: (id: string) => void;
   onOpenAddModal: () => void;
+  onDeleteSelectedMap?: () => void;
   onOpenElementsDrawer: () => void;
   isProjected: boolean;
   onToggleProjection: () => void;
@@ -38,6 +41,7 @@ export function MapHeaderBar({
   selectedMapId,
   onSelectMapId,
   onOpenAddModal,
+  onDeleteSelectedMap,
   onOpenElementsDrawer,
   isProjected,
   onToggleProjection,
@@ -64,18 +68,29 @@ export function MapHeaderBar({
         </div>
 
         {maps.length > 0 ? (
-          <select
-            value={selectedMapId || ""}
-            onChange={(e) => onSelectMapId(e.target.value)}
-            className="bg-[#14161A] border border-[#23272F] rounded-lg px-2.5 py-1.5 text-xs font-bold text-zinc-100 focus:outline-none focus:border-white/20 cursor-pointer max-w-[150px] sm:max-w-[190px] truncate"
-            title="Mapa Principal (Slot 1 na TV)"
-          >
-            {maps.map((m) => (
-              <option key={m.id} value={m.id} className="bg-[#14161A] text-zinc-100">
-                {m.title}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-1.5">
+            <div className="w-[160px] sm:w-[200px]">
+              <CustomSelect
+                value={selectedMapId || ""}
+                onChange={onSelectMapId}
+                placeholder="Selecionar mapa"
+                options={maps.map((m) => ({
+                  value: m.id,
+                  label: m.title,
+                }))}
+              />
+            </div>
+            {hasSelectedMap && onDeleteSelectedMap && (
+              <button
+                type="button"
+                onClick={onDeleteSelectedMap}
+                className="p-1.5 rounded-lg bg-[#14161A] hover:bg-rose-950/40 border border-[#23272F] hover:border-rose-500/40 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+                title="Excluir mapa selecionado"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         ) : (
           <span className="text-xs text-zinc-400 font-medium">Nenhum mapa criado</span>
         )}
