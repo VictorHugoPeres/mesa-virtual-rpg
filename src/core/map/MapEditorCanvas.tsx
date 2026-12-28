@@ -44,6 +44,7 @@ interface MapEditorCanvasProps {
   showRulerOnTv?: boolean;
   onRulerChange?: (ruler: TacticalRulerData | null) => void;
   onRulerCommit?: (ruler: TacticalRulerData | null) => void;
+  onImageSizeChange?: (size: { width: number; height: number }) => void;
 }
 
 export function MapEditorCanvas({
@@ -76,6 +77,7 @@ export function MapEditorCanvas({
   showRulerOnTv = false,
   onRulerChange,
   onRulerCommit,
+  onImageSizeChange,
 }: MapEditorCanvasProps) {
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const { enrichElements } = useCombatTokenSync(campaignId);
@@ -98,7 +100,10 @@ export function MapEditorCanvas({
         camera={camera}
         onCameraChange={onCameraChange}
         canPan={isActive && toolMode === "select"}
-        onImageLoaded={setImageSize}
+        onImageLoaded={(size) => {
+          setImageSize(size);
+          onImageSizeChange?.(size);
+        }}
         onClick={() => {
           if (toolMode === "select") onSelectElement(null);
         }}
@@ -122,35 +127,39 @@ export function MapEditorCanvas({
         />
 
         {/* Camada de Névoa de Guerra (Semitransparente para o Mestre) */}
-        <FogLayer
-          mapId={map.id}
-          fog={fog}
-          gridSize={map.gridSize}
-          width={imageSize.width}
-          height={imageSize.height}
-          isMaster={true}
-          interactive={isActive}
-          toolMode={toolMode}
-          brushSize={brushSize}
-          cameraZoom={camera.zoom}
-          onPaintCells={onPaintFog}
-          onCommitPaint={onCommitFog}
-        />
+        <div className="absolute inset-0 z-30 pointer-events-none">
+          <FogLayer
+            mapId={map.id}
+            fog={fog}
+            gridSize={map.gridSize}
+            width={imageSize.width}
+            height={imageSize.height}
+            isMaster={true}
+            interactive={isActive}
+            toolMode={toolMode}
+            brushSize={brushSize}
+            cameraZoom={camera.zoom}
+            onPaintCells={onPaintFog}
+            onCommitPaint={onCommitFog}
+          />
+        </div>
 
         {/* Camada da Régua de Medição */}
-        <RulerLayer
-          ruler={ruler}
-          gridSize={map.gridSize}
-          metersPerGrid={map.metersPerGrid}
-          isMaster={true}
-          interactive={isActive}
-          toolMode={toolMode}
-          shape={rulerShape}
-          showOnTv={showRulerOnTv}
-          cameraZoom={camera.zoom}
-          onRulerChange={onRulerChange}
-          onRulerCommit={onRulerCommit}
-        />
+        <div className="absolute inset-0 z-40 pointer-events-none">
+          <RulerLayer
+            ruler={ruler}
+            gridSize={map.gridSize}
+            metersPerGrid={map.metersPerGrid}
+            isMaster={true}
+            interactive={isActive}
+            toolMode={toolMode}
+            shape={rulerShape}
+            showOnTv={showRulerOnTv}
+            cameraZoom={camera.zoom}
+            onRulerChange={onRulerChange}
+            onRulerCommit={onRulerCommit}
+          />
+        </div>
       </MapCanvas>
 
       {/* Inspetor Fixo do Elemento Selecionado (Fora do overflow-hidden do mapa) */}

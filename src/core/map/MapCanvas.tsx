@@ -165,7 +165,7 @@ export function MapCanvas({
                 if (onImageLoaded) onImageLoaded(size);
               }}
               onError={() => setImageError(true)}
-              className="block max-w-none pointer-events-none shadow-2xl"
+              className="absolute inset-0 w-full h-full z-0 block max-w-none pointer-events-none shadow-2xl"
               style={
                 imageSize.width && imageSize.height
                   ? { width: `${imageSize.width}px`, height: `${imageSize.height}px` }
@@ -176,7 +176,7 @@ export function MapCanvas({
             {/* Camada da Grade Vetorial (SVG Grid) - 100% presa dentro dos limites da imagem */}
             {gridEnabled && gridSize > 5 && (
               <svg
-                className="absolute inset-0 pointer-events-none w-full h-full"
+                className="absolute inset-0 z-10 pointer-events-none w-full h-full"
                 width="100%"
                 height="100%"
               >

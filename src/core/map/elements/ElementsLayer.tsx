@@ -144,11 +144,13 @@ export function ElementsLayer({
   const selectedElement = elements.find((el) => el.id === selectedElementId);
 
   return (
-    <div className="absolute inset-0 pointer-events-none">
+    <div className="absolute inset-0 w-full h-full z-20 pointer-events-none">
       {/* Elementos no Tabuleiro */}
       {elements.map((elem) => {
         const isSelected = selectedElementId === elem.id;
         const isDragging = draggingId === elem.id;
+        const safeX = Math.max(0, elem.x);
+        const safeY = Math.max(0, elem.y);
 
         return (
           <div
@@ -162,8 +164,8 @@ export function ElementsLayer({
               interactive ? "pointer-events-auto cursor-grab active:cursor-grabbing" : ""
             } ${isDragging ? "opacity-90 z-20" : isSelected ? "z-20" : "z-10"}`}
             style={{
-              left: `${elem.x}px`,
-              top: `${elem.y}px`,
+              left: `${safeX}px`,
+              top: `${safeY}px`,
             }}
           >
             {elem.type === "TOKEN" ? (

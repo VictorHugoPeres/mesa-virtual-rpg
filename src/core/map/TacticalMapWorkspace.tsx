@@ -41,6 +41,7 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
   const [displayMode, setDisplayMode] = useState<MapDisplayMode>("fit");
   const [labelMode, setLabelMode] = useState<TokenLabelMode>("turn_hover");
   const [cameras, setCameras] = useState<Record<string, CameraState>>({});
+  const [imageSizes, setImageSizes] = useState<Record<string, { width: number; height: number }>>({});
   const [isProjected, setIsProjected] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showElementsDrawer, setShowElementsDrawer] = useState(false);
@@ -289,6 +290,13 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
       showRulerOnTv={showRulerOnTv}
       onRulerChange={(r) => updateRuler(map.id, r)}
       onRulerCommit={(r) => updateRuler(map.id, r)}
+      onImageSizeChange={(size) =>
+        setImageSizes((prev) =>
+          prev[map.id]?.width === size.width && prev[map.id]?.height === size.height
+            ? prev
+            : { ...prev, [map.id]: size }
+        )
+      }
     />
   );
 
@@ -391,12 +399,30 @@ export function TacticalMapWorkspace({ campaignId, isOpen, onClose }: TacticalMa
         isOpen={showElementsDrawer}
         onClose={() => setShowElementsDrawer(false)}
         onAddElement={(elem) => {
-          if (currentEditingMap) addElement(currentEditingMap.id, elem);
+          if (!currentEditingMap) return;
+          const imgSize = imageSizes[currentEditingMap.id];
+          const grid = Math.max(10, currentEditingMap.gridSize || 50);
+          const elemW = Math.max(grid, elem.widthCells * grid);
+          const elemH = Math.max(grid, elem.heightCells * grid);
+          const maxX = imgSize?.width ? Math.max(0, imgSize.width - elemW) : undefined;
+          const maxY = imgSize?.height ? Math.max(0, imgSize.height - elemH) : undefined;
+          const clampedX = Math.max(0, maxX !== undefined ? Math.min(elem.x, maxX) : elem.x);
+          const clampedY = Math.max(0, maxY !== undefined ? Math.min(elem.y, maxY) : elem.y);
+          addElement(currentEditingMap.id, { ...elem, x: Math.round(clampedX), y: Math.round(clampedY) });
         }}
-        spawnPosition={{
-          x: Math.round(-currentCam.panX / currentCam.zoom + 250),
-          y: Math.round(-currentCam.panY / currentCam.zoom + 200),
-        }}
+        spawnPosition={(() => {
+          const imgSize = currentEditingMap ? imageSizes[currentEditingMap.id] : undefined;
+          const rawX = Math.round(-currentCam.panX / (currentCam.zoom || 1) + 250);
+          const rawY = Math.round(-currentCam.panY / (currentCam.zoom || 1) + 200);
+          if (imgSize?.width && imgSize?.height) {
+            const fallbackX = Math.round(imgSize.width / 2);
+            const fallbackY = Math.round(imgSize.height / 2);
+            const baseX = rawX >= 0 && rawX <= imgSize.width - 50 ? rawX : fallbackX;
+            const baseY = rawY >= 0 && rawY <= imgSize.height - 50 ? rawY : fallbackY;
+            return { x: Math.max(0, baseX), y: Math.max(0, baseY) };
+          }
+          return { x: Math.max(0, rawX), y: Math.max(0, rawY) };
+        })()}
       />
 
       {/* Gaveta Rápida de Combate sobre o Mapa Tático */}
