@@ -10,6 +10,7 @@ interface PCItem {
   id: string;
   name: string;
   type: string;
+  avatarUrl?: string | null;
   data: string;
 }
 
@@ -27,6 +28,7 @@ export function MobileCharacterSelector({
   characters,
 }: MobileCharacterSelectorProps) {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const system = getSystem(systemId);
   const WizardModal = system.components.CharacterWizard;
 
@@ -91,8 +93,17 @@ export function MobileCharacterSelector({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-rose-600/10 border border-rose-500/20 flex items-center justify-center text-rose-400 font-black text-base shrink-0">
-                      {char.name.slice(0, 2).toUpperCase()}
+                    <div className="w-11 h-11 rounded-xl bg-rose-600/10 border border-rose-500/20 flex items-center justify-center text-rose-400 font-black text-base shrink-0 overflow-hidden">
+                      {char.avatarUrl && !imgErrors[char.id] ? (
+                        <img
+                          src={char.avatarUrl}
+                          alt={char.name}
+                          onError={() => setImgErrors((prev) => ({ ...prev, [char.id]: true }))}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        char.name.slice(0, 2).toUpperCase()
+                      )}
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-sm text-zinc-100 leading-tight truncate">

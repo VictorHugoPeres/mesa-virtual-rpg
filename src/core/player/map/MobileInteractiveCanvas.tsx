@@ -44,7 +44,67 @@ export function MobileInteractiveCanvas({
     hasMoved: boolean;
   }>({ startX: 0, startY: 0, elemX: 0, elemY: 0, hasMoved: false });
 
+  // Pan com 1 dedo + Pinch-to-Zoom com 2 dedos (Pointer Events)
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const panRef = useRef<{ startX: number; startY: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number; midX: number; midY: number; panX: number; panY: number } | null>(null);
+  const didPanRef = useRef(false);
+
   const gridSize = Math.max(10, mapData.gridSize || 50);
+
+  const handleViewportPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (draggingTokenId) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const pts = Array.from(activePointersRef.current.values());
+    if (pts.length === 1) {
+      didPanRef.current = false;
+      panRef.current = { startX: e.clientX, startY: e.clientY, panX: camera.panX, panY: camera.panY, moved: false };
+      pinchRef.current = null;
+    } else if (pts.length === 2) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const rect = e.currentTarget.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      pinchRef.current = { dist: Math.max(10, dist), zoom: camera.zoom, midX, midY, panX: camera.panX, panY: camera.panY };
+      panRef.current = null;
+      didPanRef.current = true;
+    }
+  };
+
+  const handleViewportPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!activePointersRef.current.has(e.pointerId)) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = Array.from(activePointersRef.current.values());
+
+    if (pts.length === 2 && pinchRef.current) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const scale = dist / pinchRef.current.dist;
+      const nextZoom = Math.min(4, Math.max(0.2, pinchRef.current.zoom * scale));
+      const ratio = nextZoom / pinchRef.current.zoom;
+      const nextPanX = pinchRef.current.midX - (pinchRef.current.midX - pinchRef.current.panX) * ratio;
+      const nextPanY = pinchRef.current.midY - (pinchRef.current.midY - pinchRef.current.panY) * ratio;
+      onCameraChange({ zoom: nextZoom, panX: nextPanX, panY: nextPanY });
+    } else if (pts.length === 1 && panRef.current) {
+      const dx = e.clientX - panRef.current.startX;
+      const dy = e.clientY - panRef.current.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        panRef.current.moved = true;
+        didPanRef.current = true;
+      }
+      onCameraChange({ zoom: camera.zoom, panX: panRef.current.panX + dx, panY: panRef.current.panY + dy });
+    }
+  };
+
+  const handleViewportPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    if (activePointersRef.current.size < 2) pinchRef.current = null;
+    if (activePointersRef.current.size === 0) panRef.current = null;
+  };
 
   // 1. Início de arraste do próprio token via Pointer Events (touch-none)
   const handleTokenPointerDown = (e: ReactPointerEvent<HTMLDivElement>, elem: MapElement) => {
@@ -98,6 +158,10 @@ export function MobileInteractiveCanvas({
 
   // 2. Modo "📍 Tocar p/ Mover": toca numa célula do mapa e move o token com snap
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (didPanRef.current) {
+      didPanRef.current = false;
+      return;
+    }
     if (!tapToMove || !myToken) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
@@ -120,9 +184,13 @@ export function MobileInteractiveCanvas({
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden select-none bg-[#0B0C0E] ${
-        tapToMove ? "cursor-crosshair" : "cursor-default"
+      className={`relative w-full h-full overflow-hidden select-none touch-none bg-[#0B0C0E] ${
+        tapToMove ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"
       }`}
+      onPointerDown={handleViewportPointerDown}
+      onPointerMove={handleViewportPointerMove}
+      onPointerUp={handleViewportPointerUp}
+      onPointerCancel={handleViewportPointerUp}
       onClick={handleCanvasClick}
     >
       <MapCanvas
@@ -133,8 +201,8 @@ export function MobileInteractiveCanvas({
         gridOpacity={mapData.gridOpacity}
         camera={camera}
         onCameraChange={onCameraChange}
-        interactive={true}
-        canPan={!draggingTokenId}
+        interactive={false}
+        canPan={false}
         onImageLoaded={setImageSize}
       >
         {/* Camada de Objetos e Cenário (z-10) */}

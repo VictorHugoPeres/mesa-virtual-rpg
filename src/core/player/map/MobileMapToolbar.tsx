@@ -80,7 +80,7 @@ export function MobileMapToolbar({
             ) : (
               <>
                 <Hand className="w-3.5 h-3.5 text-sky-400" />
-                <span>👆 Arrastar Token</span>
+                <span>Navegar / Token</span>
               </>
             )}
           </button>

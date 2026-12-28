@@ -23,7 +23,7 @@ export default async function MobileCampaignPage({ params }: PageProps) {
   // Lista exclusivamente personagens jogadores (PC)
   const characters = await prisma.character.findMany({
     where: { campaignId, type: "PC" },
-    select: { id: true, name: true, type: true, data: true },
+    select: { id: true, name: true, type: true, avatarUrl: true, data: true },
     orderBy: { name: "asc" },
   });
 

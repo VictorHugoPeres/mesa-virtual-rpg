@@ -2,11 +2,80 @@
 
 > **Virtual Tabletop (VTT) Híbrido Local-First para Mesas Presenciais de RPG com Suporte a Telão & Celulares via Wi-Fi.**
 
+[![CI](https://github.com/VictorHugoPeres/mesa-virtual-rpg/actions/workflows/ci.yml/badge.svg)](https://github.com/VictorHugoPeres/mesa-virtual-rpg/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16.4-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5+-blue?logo=typescript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-38bdf8?logo=tailwindcss)
 ![Prisma](https://img.shields.io/badge/Prisma-SQLite-2D3748?logo=prisma)
 ![License](https://img.shields.io/badge/License-MIT-emerald)
+
+---
+
+## 🖼️ Prévia / Screenshots
+
+### Desktop (Mestre & Fichas)
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/01-home.png" alt="Tela Inicial" width="100%" /><br />
+      <sub><b>Tela Inicial</b> — Seleção de Campanhas</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/02-painel-mestre.png" alt="Painel do Mestre" width="100%" /><br />
+      <sub><b>Painel do Mestre</b> — Iniciativa, Som, Notas e Fichas</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/03-ficha.png" alt="Ficha Completa" width="100%" /><br />
+      <sub><b>Ficha Completa</b> — Recursos, Atributos, Perícias e Armas</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/04-criador-guiado.png" alt="Criador Guiado" width="100%" /><br />
+      <sub><b>Criador Guiado</b> — Wizard em 7 etapas</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/05-catalogo-tecnicas.png" alt="Catálogo de Técnicas" width="100%" /><br />
+      <sub><b>Catálogo de Técnicas</b> — Feitiços e Expansões</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/06-subir-nivel.png" alt="Assistente de Subir de Nível" width="100%" /><br />
+      <sub><b>Subir de Nível</b> — Progressão e Multiclasse</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/07-mapa-tatico.png" alt="Tabuleiro Tático" width="100%" /><br />
+      <sub><b>Tabuleiro Tático</b> — Grid, Tokens, Anéis de Condição, Névoa e Régua</sub>
+    </td>
+  </tr>
+</table>
+
+### Portal Mobile do Jogador (`/jogador`)
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/01-home-mobile.jpg" alt="Campanhas no Celular" width="100%" /><br />
+      <sub><b>Campanhas</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/02-sele%C3%A7%C3%A3o-fichas-mobile.jpg" alt="Seleção de Personagem no Celular" width="100%" /><br />
+      <sub><b>Seleção de Fichas</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/03-ficha.jpg" alt="Ficha Mobile" width="100%" /><br />
+      <sub><b>Ficha Mobile</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/04-mapa-tatico-mobile.jpg" alt="Mapa Tático Mobile" width="100%" /><br />
+      <sub><b>Mapa Tático</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
